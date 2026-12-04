@@ -854,14 +854,48 @@ queue.toggle:SetScript("OnEnter", function(self)
   GameTooltip:Show()
 end)
 queue.toggle:SetScript("OnLeave", GameTooltip_Hide)
+-- Title bar icons drawn from colored rectangles (16x16, x/y from top left),
+-- so they look alike and need no icon files. W white, K black, A accent
+-- (colored when on, grey when off). Later rectangles are drawn on top.
+ns.PIXEL_ICONS = {
+  plates = { acc = { 0.1, 0.85, 0.2 },    -- nameplate: name above a health bar
+    { "W", 3, 3, 10, 2 }, { "K", 1, 7, 14, 6 }, { "A", 2, 8, 12, 4 } },
+  ask = { acc = { 1, 0.9, 0.5 },          -- speech bubble with three dots
+    { "A", 3, 3, 10, 1 }, { "A", 2, 4, 12, 6 }, { "A", 3, 10, 10, 1 },
+    { "A", 4, 11, 3, 1 }, { "A", 4, 12, 2, 1 }, { "A", 4, 13, 1, 1 },
+    { "K", 4, 6, 2, 2 }, { "K", 7, 6, 2, 2 }, { "K", 10, 6, 2, 2 } },
+  eye = { acc = { 0.35, 0.65, 1 },        -- eye with iris and pupil
+    { "W", 5, 4, 6, 1 }, { "W", 3, 5, 10, 1 }, { "W", 2, 6, 12, 4 }, { "W", 3, 10, 10, 1 },
+    { "W", 5, 11, 6, 1 }, { "A", 6, 6, 4, 4 }, { "K", 7, 7, 2, 2 } },
+}
+function ns.PixelIcon(f, kind)
+  local spec = ns.PIXEL_ICONS[kind]
+  f.iconKind, f.accent = kind, {}
+  f.iconBg = f:CreateTexture(nil, "BACKGROUND")
+  f.iconBg:SetAllPoints()
+  f.iconBg:SetColorTexture(0.12, 0.12, 0.14, 0.9)
+  for i, r in ipairs(spec) do
+    local t = f:CreateTexture(nil, "ARTWORK", nil, i - 8)
+    t:SetSize(r[4], r[5])
+    t:SetPoint("TOPLEFT", f, "TOPLEFT", r[2], -r[3])
+    if r[1] == "W" then t:SetColorTexture(1, 1, 1, 0.95)
+    elseif r[1] == "K" then t:SetColorTexture(0, 0, 0, 1)
+    else f.accent[#f.accent + 1] = t end
+  end
+  ns.IconOn(f, true)
+end
+function ns.IconOn(f, on)
+  local a = ns.PIXEL_ICONS[f.iconKind].acc
+  for _, t in ipairs(f.accent) do
+    if on then t:SetColorTexture(a[1], a[2], a[3], 1) else t:SetColorTexture(0.45, 0.45, 0.45, 1) end
+  end
+  f:SetAlpha(on and 1 or 0.5)
+end
 -- eye button: icons above players on/off
 queue.eye = CreateFrame("Button", nil, queue)
 queue.eye:SetSize(16, 16)
 queue.eye:SetPoint("RIGHT", queue.toggle, "LEFT", -4, 0)
-queue.eye.tex = queue.eye:CreateTexture(nil, "ARTWORK")
-queue.eye.tex:SetAllPoints()
-queue.eye.tex:SetTexture("Interface\\Icons\\INV_Misc_Eye_01")
-queue.eye.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+ns.PixelIcon(queue.eye, "eye")
 queue.eye:SetScript("OnClick", function()
   if InCombatLockdown() then return end
   if CityMode() then cityIcons = not cityIcons else db.plateIcons = not db.plateIcons end
@@ -879,9 +913,7 @@ queue.eye:SetScript("OnLeave", GameTooltip_Hide)
 queue.ask = CreateFrame("Button", nil, queue)
 queue.ask:SetSize(16, 16)
 queue.ask:SetPoint("RIGHT", queue.eye, "LEFT", -4, 0)
-queue.ask.tex = queue.ask:CreateTexture(nil, "ARTWORK")
-queue.ask.tex:SetAllPoints()
-queue.ask.tex:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-Chat-Up")
+ns.PixelIcon(queue.ask, "ask")
 queue.ask:SetScript("OnClick", function()
   if InCombatLockdown() then return end
   if CityMode() then cityAsk = not cityAsk else db.showRequest = not db.showRequest end
@@ -895,9 +927,93 @@ queue.ask:SetScript("OnEnter", function(self)
   GameTooltip:Show()
 end)
 queue.ask:SetScript("OnLeave", GameTooltip_Hide)
+-- group button: friendly nameplates on/off (without them only the group is listed)
+queue.plates = CreateFrame("Button", nil, queue)
+queue.plates:SetSize(16, 16)
+queue.plates:SetPoint("RIGHT", queue.ask, "LEFT", -4, 0)
+ns.PixelIcon(queue.plates, "plates")
+queue.plates:SetScript("OnClick", function(self)
+  if InCombatLockdown() or not ns.SetFriendPlates then return end
+  local on = not ns.FriendPlatesOn()
+  if not ns.SetFriendPlates(on) then return end
+  Print(on and L.FRIENDLY_ON or L.FRIENDLY_OFF)
+  if GameTooltip:GetOwner() == self then self:GetScript("OnEnter")(self) end
+  C_Timer.After(0.2, function()
+    RebuildAll()
+    if ns.UpdateQueue then ns.UpdateQueue() end
+  end)
+end)
+queue.plates:SetScript("OnEnter", function(self)
+  GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  local on = not ns.FriendPlatesOn or ns.FriendPlatesOn()
+  GameTooltip:AddLine(on and L.PLATES_HIDE or L.PLATES_SHOW)
+  GameTooltip:AddLine(L.PLATES_NOTE, 0.7, 0.7, 0.7, true)
+  GameTooltip:Show()
+end)
+queue.plates:SetScript("OnLeave", GameTooltip_Hide)
 queue.empty = queue:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
 queue.empty:SetPoint("TOPLEFT", 8, -24)
 queue.rows = {}
+-- Friendly player nameplates: Forever uses the modern CVar name, older
+-- clients the classic one. Pick whichever exists.
+do
+  local NAMES = { "nameplateShowFriendlyPlayers", "nameplateShowFriends" }
+  local function Read(name)
+    if C_CVar and C_CVar.GetCVar then
+      local ok, v = pcall(C_CVar.GetCVar, name)
+      if ok and v ~= nil then return v end
+    end
+    if GetCVar then
+      local ok, v = pcall(GetCVar, name)
+      if ok and v ~= nil then return v end
+    end
+  end
+  local function PlatesCVar()
+    for _, name in ipairs(NAMES) do
+      if Read(name) ~= nil then return name end
+    end
+  end
+  ns.ReadCVar = Read
+  function ns.FriendPlatesOn()
+    local name = PlatesCVar()
+    if not name then return true end -- unknown CVar: do not nag
+    local v = Read(name)
+    return v == "1" or v == 1 or v == true
+  end
+  function ns.PlatesKnown() return PlatesCVar() ~= nil end
+  function ns.SetFriendPlates(on)
+    -- the modern name first; also works when reading the CVar fails
+    local name = PlatesCVar() or NAMES[1]
+    local set = (C_CVar and C_CVar.SetCVar) or SetCVar
+    local ok = pcall(set, name, on and "1" or "0")
+    return ok
+  end
+end
+-- Without friendly nameplates the client reports no players nearby, only
+-- the group. This line says so and switches the nameplates on when clicked.
+do
+  local h = CreateFrame("Button", nil, queue)
+  h:SetSize(196, 30)
+  h.text = h:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  h.text:SetPoint("TOPLEFT", 1, -2)
+  h.text:SetPoint("BOTTOMRIGHT", -1, 2)
+  h.text:SetJustifyH("LEFT")
+  h.text:SetJustifyV("TOP")
+  h.text:SetWordWrap(true)
+  h.text:SetTextColor(1, 0.82, 0.3)
+  h:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  h:SetScript("OnClick", function()
+    if InCombatLockdown() then return end
+    ns.SetFriendPlates(true)
+    Print(L.FRIENDLY_ON)
+    C_Timer.After(0.2, function()
+      RebuildAll()
+      if ns.UpdateQueue then ns.UpdateQueue() end
+    end)
+  end)
+  h:Hide()
+  queue.platesHint = h
+end
 
 local function ClassRGB(class)
   local col = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -1015,6 +1131,28 @@ local function UpdateQueue()
                           inRange = InRange(known[b.fam].name, unit), pvp = b.pvpFlag }
     end
   end
+  -- group and raid members who have no nameplate (nameplates off or too far)
+  local raid = IsInRaid()
+  for i = 1, raid and 40 or 4 do
+    local unit = (raid and "raid" or "party") .. i
+    if UnitExists(unit) and not UnitIsUnit(unit, "player") and UnitIsVisible(unit) and Eligible(unit) then
+      local covered = false
+      for u in pairs(active) do
+        if UnitIsUnit(u, unit) then covered = true break end
+      end
+      if not covered then
+        local disp = FindDispel(unit)
+        local gok, gfam, gstate, _, gleft = pcall(Decide, unit)
+        if disp then
+          list[#list + 1] = { unit = unit, disp = disp, state = "DISPEL",
+                              inRange = InRange(disp.spell, unit), pvp = WouldFlag(unit) }
+        elseif gok and gfam and known[gfam] then
+          list[#list + 1] = { unit = unit, fam = gfam, state = gstate, left = gleft,
+                              inRange = InRange(known[gfam].name, unit), pvp = WouldFlag(unit) }
+        end
+      end
+    end
+  end
   table.sort(list, function(x, y)
     if (x.me and 1 or 0) ~= (y.me and 1 or 0) then return x.me and true or false end
     if (x.inRange and 1 or 0) ~= (y.inRange and 1 or 0) then return x.inRange and true or false end
@@ -1076,18 +1214,31 @@ local function UpdateQueue()
     .. (city and ("  |cff8a8a8a" .. L.QUEUE_CITY_TAG .. "|r") or ""))
   local tex = folded and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up"
   queue.toggle:SetNormalTexture(tex)
-  queue.eye.tex:SetDesaturated(not IconsOn())
-  queue.eye:SetAlpha(IconsOn() and 1 or 0.5)
-  queue.ask.tex:SetDesaturated(not AskOn())
-  queue.ask:SetAlpha(AskOn() and 1 or 0.5)
+  ns.IconOn(queue.eye, IconsOn())
+  ns.IconOn(queue.ask, AskOn())
+  ns.IconOn(queue.plates, ns.FriendPlatesOn())
+  queue.plates:Show()
   EnsureQueueTop()
+  local platesOff = not ns.FriendPlatesOn()
+  local hint = queue.platesHint
   if folded then
     for i = 1, QUEUE_ROWS do queue.rows[i]:Hide() end -- the next key keeps working
     queue.empty:SetText("")
+    hint:Hide()
     queue:SetHeight(20)
   else
-    queue.empty:SetText(n == 0 and L.QUEUE_EMPTY or "")
-    queue:SetHeight(26 + math.max(n, 1) * ROW_H) -- grows and shrinks at the bottom only
+    queue.empty:SetText((n == 0 and not platesOff) and L.QUEUE_EMPTY or "")
+    local h = 26 + math.max(n, 1) * ROW_H -- grows and shrinks at the bottom only
+    if platesOff then
+      hint.text:SetText(L.QUEUE_PLATES_OFF)
+      hint:ClearAllPoints()
+      hint:SetPoint("TOPLEFT", 7, -20 - n * ROW_H)
+      hint:Show()
+      h = 26 + n * ROW_H + 32
+    else
+      hint:Hide()
+    end
+    queue:SetHeight(h)
   end
   queue:Show()
 end
@@ -1910,9 +2061,9 @@ do
     queue.title:SetText(folded and ("BuffBarter  |cffffffff" .. #rows .. "|r  |cff8a8a8a" .. L.QUEUE_CITY_TAG .. "|r")
       or ("BuffBarter  |cffffffff" .. #rows .. "|r"))
     queue.toggle:SetNormalTexture(folded and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
-    queue.eye.tex:SetDesaturated(folded); queue.eye:SetAlpha(folded and 0.5 or 1)
-    queue.ask.tex:SetDesaturated(folded); queue.ask:SetAlpha(folded and 0.5 or 1)
+    ns.IconOn(queue.eye, not folded); ns.IconOn(queue.ask, not folded); ns.IconOn(queue.plates, true)
     queue.empty:SetText("")
+    queue.platesHint:Hide()
     EnsureQueueTop()
     queue:SetHeight(folded and 20 or (26 + n * ROW_H))
     queue:Show()
@@ -1938,10 +2089,15 @@ do
         return t
       end
       mini.plus = Tex("Interface\\Buttons\\UI-PlusButton-Up", -4)
-      mini.eye = Tex("Interface\\Icons\\INV_Misc_Eye_01", -24, true)
-      mini.ask = Tex("Interface\\ChatFrame\\UI-ChatIcon-Chat-Up", -44)
-      mini.eye:SetDesaturated(true); mini.eye:SetAlpha(0.5)
-      mini.ask:SetDesaturated(true); mini.ask:SetAlpha(0.5)
+      local function Icon(kind, x, on)
+        local f = CreateFrame("Frame", nil, mini)
+        f:SetSize(16, 16); f:SetPoint("TOPRIGHT", x, -2)
+        ns.PixelIcon(f, kind); ns.IconOn(f, on)
+        return f
+      end
+      mini.eye = Icon("eye", -24, false)
+      mini.ask = Icon("ask", -44, false)
+      mini.plates = Icon("plates", -64, true)
     end
     mini.title:SetText("BuffBarter  |cffffffff7|r  |cff8a8a8a" .. L.QUEUE_CITY_TAG .. "|r")
     mini:ClearAllPoints()
@@ -2264,9 +2420,15 @@ SlashCmdList.BUFFBARTER = function(msg)
     db.campIDs[id] = fam
     Print(L.CAMP_ADDED:format(id, fam))
     RebuildAll()
+  elseif cmd == "plates" then
+    for _, n in ipairs({ "nameplateShowFriendlyPlayers", "nameplateShowFriends" }) do
+      print(("  %s = %s"):format(n, tostring((ns.ReadCVar(n)))))
+    end
+    print(("  known=%s on=%s button=%s"):format(tostring(ns.PlatesKnown()), tostring(ns.FriendPlatesOn()),
+      tostring(queue.plates:IsShown())))
   elseif cmd == "friendly" then
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
-    SetCVar("nameplateShowFriends", "1")
+    ns.SetFriendPlates(true)
     Print(L.FRIENDLY_ON)
   elseif cmd == "bind" then
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end

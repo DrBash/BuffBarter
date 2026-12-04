@@ -1,5 +1,14 @@
 # BuffBarter
 
+## 1.1.5
+
+- Group and raid members appear in the buff list even without a nameplate, for example when friendly nameplates are off or they are a bit further away.
+- When friendly nameplates are off, the list says so: without them the game reports no other players nearby. Click the note to switch them on.
+- New button in the title bar of the buff list (nameplate icon, next to the request button) switches friendly nameplates on and off.
+- The buttons in the title bar have new matching icons drawn by the addon itself (nameplate, speech bubble, eye). A button turns grey when its feature is off.
+- `/barter plates` shows what BuffBarter reads for the friendly nameplate setting, for troubleshooting.
+- `/barter friendly` and the note use the friendly nameplate setting of the current client (`nameplateShowFriendlyPlayers`). The old setting name did nothing in Forever.
+
 ## 1.1.4
 
 - The buff list stays put: it is pinned by its top edge, so the title bar and the first row no longer slide around when players get buffed and drop off the list. The list still grows and shrinks, but only at the bottom, and the next player moves up into the top row. Positions saved by earlier versions are converted automatically.
