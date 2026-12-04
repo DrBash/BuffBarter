@@ -1,5 +1,9 @@
 # BuffBarter
 
+## 1.1.4
+
+- The buff list stays put: it is pinned by its top edge, so the title bar and the first row no longer slide around when players get buffed and drop off the list. The list still grows and shrinks, but only at the bottom, and the next player moves up into the top row. Positions saved by earlier versions are converted automatically.
+
 ## 1.1.3
 
 - Camp buffs are recognized in Forever's combined "Camp Benefits" aura. BuffBarter reads its tooltip (Fish Bowl, Lodestone, Mana Well, First Aid Kit, Incense Candle, Enchanted Lute, Faction Banner) and treats each object as the class buff it stands in for.

@@ -810,10 +810,24 @@ queue:RegisterForDrag("LeftButton")
 queue:SetScript("OnDragStart", function(self)
   if not db.queueLocked and not InCombatLockdown() then self:StartMoving() end
 end)
+-- Keep the list pinned by its top left corner, so the title bar and the
+-- rows stay where they are when the list gets shorter or is folded.
+local function PinQueueTop()
+  local l, t = queue:GetLeft(), queue:GetTop()
+  if not l or not t then return end
+  queue:ClearAllPoints()
+  queue:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
+  return l, t
+end
+local function EnsureQueueTop()
+  local p, rel, rp = queue:GetPoint(1)
+  if p == "TOPLEFT" and rel == UIParent and rp == "BOTTOMLEFT" then return end
+  PinQueueTop()
+end
 queue:SetScript("OnDragStop", function(self)
   self:StopMovingOrSizing()
-  local p, _, rp, x, y = self:GetPoint()
-  db.queuePos = { p, rp, x, y }
+  local l, t = PinQueueTop()
+  if l then db.queuePos = { "TOPLEFT", "BOTTOMLEFT", l, t } end
 end)
 queue.bg = queue:CreateTexture(nil, "BACKGROUND")
 queue.bg:SetAllPoints()
@@ -973,6 +987,7 @@ local function RestoreQueuePosition()
   local p = db.queuePos
   queue:ClearAllPoints()
   queue:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  EnsureQueueTop() -- older saves used other anchor points
 end
 
 local function UpdateQueue()
@@ -1065,13 +1080,14 @@ local function UpdateQueue()
   queue.eye:SetAlpha(IconsOn() and 1 or 0.5)
   queue.ask.tex:SetDesaturated(not AskOn())
   queue.ask:SetAlpha(AskOn() and 1 or 0.5)
+  EnsureQueueTop()
   if folded then
     for i = 1, QUEUE_ROWS do queue.rows[i]:Hide() end -- the next key keeps working
     queue.empty:SetText("")
     queue:SetHeight(20)
   else
     queue.empty:SetText(n == 0 and L.QUEUE_EMPTY or "")
-    queue:SetHeight(26 + math.max(n, 1) * ROW_H)
+    queue:SetHeight(26 + math.max(n, 1) * ROW_H) -- grows and shrinks at the bottom only
   end
   queue:Show()
 end
@@ -1897,6 +1913,7 @@ do
     queue.eye.tex:SetDesaturated(folded); queue.eye:SetAlpha(folded and 0.5 or 1)
     queue.ask.tex:SetDesaturated(folded); queue.ask:SetAlpha(folded and 0.5 or 1)
     queue.empty:SetText("")
+    EnsureQueueTop()
     queue:SetHeight(folded and 20 or (26 + n * ROW_H))
     queue:Show()
   end
