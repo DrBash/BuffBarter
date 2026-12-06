@@ -392,6 +392,27 @@ local function IsBounced(unit, fam)
 end
 ns.bounced, ns.BounceKey, ns.BOUNCE_TIME = bounced, BounceKey, BOUNCE_TIME
 
+-- Secret values (Midnight restrictions) must never be compared or used as
+-- table keys. Plain() turns a secret into nil, callers treat nil as unknown.
+do
+  local function Plain(v)
+    if type(v) == "nil" then return nil end
+    if issecretvalue then
+      local ok, secret = pcall(issecretvalue, v)
+      if not ok or secret then return nil end
+    end
+    return v
+  end
+  ns.Plain = Plain
+  -- Group role of a unit, or nil when unknown or hidden by the client.
+  function ns.UnitRole(unit)
+    if not UnitGroupRolesAssigned then return nil end
+    local ok, role = pcall(UnitGroupRolesAssigned, unit)
+    if not ok then return nil end
+    return Plain(role)
+  end
+end
+
 -- Returns FAMILY, STATE, myFam, myLeft or nil when nothing to do.
 -- STATE: MISSING, CAMP, EXPIRING, SWAP
 -- Priests, mages, druids: offer the first of your buffs the target lacks.
@@ -420,7 +441,8 @@ end
 
 local function Decide(unit)
   local _, class = UnitClass(unit)
-  local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned(unit)
+  class = ns.Plain(class)
+  local role = ns.UnitRole(unit)
   local _, myClass = UnitClass("player")
   if ns.CLASS_ORDER[myClass] then
     return DecideGeneric(unit, ns.CLASS_ORDER[myClass], class, role)
@@ -1598,7 +1620,7 @@ local reqPool, reqActive = {}, {}
 local function MyBlessingWish()
   local _, myClass = UnitClass("player")
   if myClass == "PALADIN" then return ns.SELF_WISH end
-  local role = UnitGroupRolesAssigned and UnitGroupRolesAssigned("player")
+  local role = ns.UnitRole("player")
   return (role == "TANK" and ns.PRIO.TANK) or ns.PRIO[myClass] or ns.SELF_WISH
 end
 

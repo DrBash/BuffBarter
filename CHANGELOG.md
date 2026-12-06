@@ -1,5 +1,9 @@
 # BuffBarter
 
+## 1.1.6
+
+- Fixed a Lua error ("attempt to compare local 'role' (a secret string value)") that the current client raises because it now hides the group role of other players. BuffBarter treats a hidden role as unknown and picks blessings by class instead. When the role is readable, tanks still get Kings first as before.
+
 ## 1.1.5
 
 - Group and raid members appear in the buff list even without a nameplate, for example when friendly nameplates are off or they are a bit further away.
