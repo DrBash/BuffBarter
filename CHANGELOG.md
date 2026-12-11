@@ -1,6 +1,6 @@
 # BuffBarter
 
-## 1.2.0-beta1 (in progress, not released)
+## 1.2.0-beta1
 
 - New raid planner, opened with a left click on the minimap icon or `/barter raid` (Ctrl + click opens the settings now).
 - Overview: every raid buff with "x of y have it", raid wide auras, shouts and totems, and all groups with the effects that only reach their own group (paladin auras, Mana Spring, Blood Pact, Vampiric Embrace and more).
