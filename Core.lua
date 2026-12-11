@@ -1538,8 +1538,11 @@ end
 
 -- New buffs on me (UNIT_AURA updateInfo.addedAuras), out of combat only.
 local function OnPlayerAura(info)
-  if InCombatLockdown() or not db or not info or not info.addedAuras then return end
-  for _, a in ipairs(info.addedAuras) do
+  if InCombatLockdown() or not db or not ns.Plain(info) then return end
+  -- the client may hide the list of new auras (secret value): then skip
+  local added = ns.Plain(info.addedAuras)
+  if type(added) ~= "table" then return end
+  for _, a in ipairs(added) do
     pcall(function()
       if a.isHelpful == false then return end
       local id, name, src = a.spellId, a.name, a.sourceUnit

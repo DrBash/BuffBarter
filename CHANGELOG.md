@@ -1,5 +1,10 @@
 # BuffBarter
 
+## 1.1.7
+
+- Fixed a Lua error ("bad argument #1 to 'ipairs' (table expected, got secret)") that the current client can raise when you receive a buff: it sometimes hides the list of new auras. BuffBarter now skips that update instead of failing. Only the thank-you and the statistics entry for that one buff can be missed.
+- Updated screenshots showing the new title bar icons from 1.1.5.
+
 ## 1.1.6
 
 - Fixed a Lua error ("attempt to compare local 'role' (a secret string value)") that the current client raises because it now hides the group role of other players. BuffBarter treats a hidden role as unknown and picks blessings by class instead. When the role is readable, tanks still get Kings first as before.
