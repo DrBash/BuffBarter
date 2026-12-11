@@ -10,5 +10,11 @@
 ## X-Website: https://github.com/DrBash/BuffBarter
 
 Locales.lua
+RaidLocales.lua
 Data.lua
+RaidData.lua
 Core.lua
+Raid.lua
+RaidUI.lua
+RaidPages.lua
+RaidDemo.lua

@@ -897,7 +897,7 @@ function ns.PixelIcon(f, kind)
   f.iconBg:SetAllPoints()
   f.iconBg:SetColorTexture(0.12, 0.12, 0.14, 0.9)
   for i, r in ipairs(spec) do
-    local t = f:CreateTexture(nil, "ARTWORK", nil, i - 8)
+    local t = f:CreateTexture(nil, "ARTWORK", nil, math.min(7, i - 8)) -- sublevel range is -8 .. 7
     t:SetSize(r[4], r[5])
     t:SetPoint("TOPLEFT", f, "TOPLEFT", r[2], -r[3])
     if r[1] == "W" then t:SetColorTexture(1, 1, 1, 0.95)
@@ -2228,7 +2228,12 @@ do
   function ns.Demo(scene)
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
     scene = scene or ""
+    if scene:match("^raid") and ns.RaidDemo then
+      ns.RaidDemo(scene)
+      return
+    end
     if scene == "off" then
+      if ns.RaidDemo then ns.RaidDemo("off") end
       ns.demo = nil
       Clear()
       UpdateQueue()
@@ -2403,6 +2408,10 @@ SlashCmdList.BUFFBARTER = function(msg)
     ns.OpenSettings()
   elseif cmd == "demo" then
     ns.Demo(a)
+  elseif cmd == "raid" then
+    if ns.ToggleRaid then ns.ToggleRaid() end
+  elseif cmd == "raidprobe" then
+    if ns.R and ns.R.Probe then ns.R.Probe() end
   elseif cmd == "testrequest" then
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
     TestRequest()
@@ -2832,8 +2841,10 @@ function ns.UpdateMinimap()
         if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
         db.showQueue = not db.showQueue
         UpdateQueue()
-      else
+      elseif IsControlKeyDown() or not ns.ToggleRaid then
         ns.OpenSettings()
+      else
+        ns.ToggleRaid()
       end
     end)
     mm:SetScript("OnDragStart", function(self)
@@ -2850,6 +2861,7 @@ function ns.UpdateMinimap()
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       GameTooltip:AddLine("BuffBarter")
       GameTooltip:AddLine(L.MM_LEFT, 1, 1, 1)
+      GameTooltip:AddLine(L.MM_CTRL, 1, 1, 1)
       GameTooltip:AddLine(L.MM_RIGHT, 1, 1, 1)
       GameTooltip:AddLine(L.MM_SHIFT, 1, 1, 1)
       GameTooltip:AddLine(L.MM_DRAG, 0.6, 0.6, 0.6)

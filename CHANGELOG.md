@@ -1,5 +1,16 @@
 # BuffBarter
 
+## 1.2.0-beta1 (in progress, not released)
+
+- New raid planner, opened with a left click on the minimap icon or `/barter raid` (Ctrl + click opens the settings now).
+- Overview: every raid buff with "x of y have it", raid wide auras, shouts and totems, and all groups with the effects that only reach their own group (paladin auras, Mana Spring, Blood Pact, Vampiric Embrace and more).
+- Paladins: blessings per class and one aura per paladin, distributed automatically, with warnings for blessings given twice or of little use. Sanctity Aura is included.
+- Group buffs: the raid cast of Arcane Brilliance, Prayers and Gift of the Wild passes to the next player after a wipe (or after every cast), with a notice when it is your turn. Group duty for rebuffing single players: click a group to pick from a list, or drag a name onto it. Totem sets for every shaman.
+- Groups: suggestions that put players where the group bound effects help most, with locks and roles you can set; raid leaders and assistants can apply them.
+- Reach of every effect checked in the game: Furious Howl of a hunter's wolf reaches the whole raid in Forever and does not count for groups.
+- `/barter demo raid` (also raid40, raidpal, raidbuffs, raidgroups) shows the planner with invented players for screenshots.
+- `/barter raidprobe` checks every raid buff against the client and saves the result.
+
 ## 1.1.7
 
 - Fixed a Lua error ("bad argument #1 to 'ipairs' (table expected, got secret)") that the current client can raise when you receive a buff: it sometimes hides the list of new auras. BuffBarter now skips that update instead of failing. Only the thank-you and the statistics entry for that one buff can be missed.
