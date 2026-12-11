@@ -260,6 +260,22 @@ local function CastName(fam, targetLevel)
 end
 ns.CastName = CastName
 
+-- Can the unit receive any rank of this buff that I know? A rank may go
+-- on targets from its learn level minus 10 (Kings, learned at 20: level 10+).
+local function CanReceive(unit, fam)
+  local k = known[fam]
+  if not k or not k.ranks or #k.ranks == 0 then return true end
+  local low
+  for _, r in ipairs(k.ranks) do
+    if type(r.level) == "number" and r.level > 0 and (not low or r.level < low) then low = r.level end
+  end
+  if not low or low - 10 <= 1 then return true end
+  local lvl = ns.Plain(UnitLevel(unit))
+  if type(lvl) ~= "number" or lvl <= 0 then return true end  -- unknown or "??" level
+  return lvl >= low - 10
+end
+ns.CanReceive = CanReceive
+
 -- First debuff on the unit that one of my spells removes.
 -- Returns { spell, debuff, debuffIcon, dtype } or nil.
 local function FindDispel(unit)
@@ -425,7 +441,7 @@ local function DecideGeneric(unit, order, class, role)
     local wanted = known[fam]
       and not (w and w.notFor and w.notFor[class])
       and not (w and w.tankOnly and role ~= "TANK")
-    if wanted and not IsBounced(unit, fam) then
+    if wanted and not IsBounced(unit, fam) and CanReceive(unit, fam) then
       local s = st[fam]
       if s and s.own then
         if s.own <= db.expireMins * 60 then return fam, "EXPIRING", nil, s.own end
@@ -467,7 +483,7 @@ local function Decide(unit)
   local campFam
   for _, fam in ipairs(prio) do
     local s = st[fam]
-    if known[fam] and not (s and (s.own or s.other)) and not IsBounced(unit, fam) then
+    if known[fam] and not (s and (s.own or s.other)) and not IsBounced(unit, fam) and CanReceive(unit, fam) then
       if not (s and s.camp) then return fam, myFam and "SWAP" or "MISSING", myFam, myLeft end
       campFam = campFam or fam
     end
@@ -476,6 +492,8 @@ local function Decide(unit)
     return campFam, myFam and "SWAP" or "CAMP", myFam, myLeft
   end
 end
+
+ns.Decide = Decide
 
 ------------------------------------------------------------------------
 -- Buttons
