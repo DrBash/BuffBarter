@@ -3,6 +3,7 @@
 ## 1.2.0-beta2 (in progress, not released)
 
 - Buffs are no longer offered to players too low for any rank you know. A rank can be cast on targets from its learn level minus 10, so Blessing of Kings (learned at 20) needs level 10. Below that BuffBarter offers the next blessing that fits, for example Wisdom or Might. This applies to every class.
+- Fixed group members showing up twice in the buff list (once by their nameplate, once as group member). The current client does not always match a nameplate to the group member, so BuffBarter now also compares GUID and full name.
 
 ## 1.2.0-beta1
 

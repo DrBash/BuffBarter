@@ -1146,6 +1146,33 @@ local function RestoreQueuePosition()
   EnsureQueueTop() -- older saves used other anchor points
 end
 
+-- The same person can appear under two tokens (nameplateN and partyN or
+-- raidN). UnitIsUnit does not always say so for nameplates in this client,
+-- so GUID and full name are compared as well (each only when readable).
+local function PersonKeys(unit)
+  local g, n
+  pcall(function()
+    g = ns.Plain(UnitGUID(unit))
+    local first, last = UnitName(unit)
+    first, last = ns.Plain(first), ns.Plain(last)
+    if type(first) == "string" and first ~= "" then
+      n = (type(last) == "string" and last ~= "") and (first .. " " .. last) or first
+    end
+  end)
+  if type(g) ~= "string" or g == "" then g = nil end
+  return g, n
+end
+
+local function SamePerson(a, b)
+  local ok, same = pcall(UnitIsUnit, a, b)
+  if ok and ns.Plain(same) == true then return true end
+  local ga, na = PersonKeys(a)
+  local gb, nb = PersonKeys(b)
+  if ga and gb then return ga == gb end
+  return na ~= nil and na == nb
+end
+ns.SamePerson = SamePerson
+
 local function UpdateQueue()
   if not db or InCombatLockdown() or ns.demo then return end
   if not Active() or not db.showQueue then
@@ -1175,10 +1202,10 @@ local function UpdateQueue()
   local raid = IsInRaid()
   for i = 1, raid and 40 or 4 do
     local unit = (raid and "raid" or "party") .. i
-    if UnitExists(unit) and not UnitIsUnit(unit, "player") and UnitIsVisible(unit) and Eligible(unit) then
+    if UnitExists(unit) and not SamePerson(unit, "player") and UnitIsVisible(unit) and Eligible(unit) then
       local covered = false
       for u in pairs(active) do
-        if UnitIsUnit(u, unit) then covered = true break end
+        if SamePerson(u, unit) then covered = true break end
       end
       if not covered then
         local disp = FindDispel(unit)
