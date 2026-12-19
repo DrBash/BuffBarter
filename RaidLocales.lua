@@ -336,6 +336,7 @@ end
 if GetLocale() == "deDE" then
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raid     Raid-Planer mit erfundenem 20er-Raid (raid40: 40 Spieler)")
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidpal | raidbuffs | raidgroups   einzelne Reiter des Raid-Planers")
+  table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidmini [paladin|priest|mage|druid]   Buff-Knöpfe und Minifenster aus Sicht dieser Klasse")
   table.insert(L.HELP, 2, "/barter raid       Raid-Planer öffnen (auch Linksklick auf das Minimap-Symbol)")
   table.insert(L.HELP, "/barter raidprobe  prüft alle Raidbuffs im Client und speichert das Ergebnis")
   table.insert(L.HELP, "/barter mini       Minifenster zum Buffen ein- oder ausblenden")
@@ -343,6 +344,7 @@ if GetLocale() == "deDE" then
 else
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raid     raid planner with an invented 20 player raid (raid40: 40 players)")
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidpal | raidbuffs | raidgroups   single tabs of the raid planner")
+  table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidmini [paladin|priest|mage|druid]   buff buttons and mini window as that class")
   table.insert(L.HELP, 2, "/barter raid       open the raid planner (also left click on the minimap icon)")
   table.insert(L.HELP, "/barter raidprobe  checks every raid buff in the client and saves the result")
   table.insert(L.HELP, "/barter mini       show or hide the mini buff window")

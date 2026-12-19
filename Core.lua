@@ -2453,7 +2453,7 @@ SlashCmdList.BUFFBARTER = function(msg)
   if cmd == "" or cmd == "options" or cmd == "config" then
     ns.OpenSettings()
   elseif cmd == "demo" then
-    ns.Demo(a)
+    ns.Demo((b and b ~= "") and (tostring(a) .. " " .. b) or a)
   elseif cmd == "raid" then
     if ns.ToggleRaid then ns.ToggleRaid() end
   elseif cmd == "mini" then

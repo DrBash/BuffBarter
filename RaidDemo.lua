@@ -4,7 +4,7 @@ local L = ns.L
 
 ------------------------------------------------------------------------
 -- Demo raid for screenshots: /barter demo raid | raid40 | raidpal |
--- raidbuffs | raidgroups. Invented players, nothing is cast, sent or
+-- raidbuffs | raidgroups | raidmini [paladin|priest|mage|druid]. Invented players, nothing is cast, sent or
 -- saved; your real assignments stay untouched.
 ------------------------------------------------------------------------
 local ROSTER20 = {
@@ -60,17 +60,24 @@ local MISSING = { -- key -> core buffs a player lacks
 }
 local CAMP = { ["Rurik Stonehelm"] = { WILD = true }, ["Kyra Embervale"] = { INTELLECT = true } }
 
-local function Build(size)
+-- who "you" are in the demo, per class (raidmini scene)
+local ME_BY_CLASS = {
+  PALADIN = "Torvin Emberfist", PRIEST = "Ysolde Brightwater",
+  MAGE = "Dalen Frostweave", DRUID = "Sera Nightbloom",
+}
+
+local function Build(size, meKey)
   local list = {}
   local src = {}
   for _, r in ipairs(ROSTER20) do src[#src + 1] = r end
   if size > 20 then for _, r in ipairs(ROSTER40) do src[#src + 1] = r end end
   for _, r in ipairs(src) do
     local key, class, group = r[1], r[2], r[3]
+    local me = (meKey and key == meKey) or (not meKey and r.me)
     list[#list + 1] = {
       key = key, short = key:match("^(%S+)"), class = class, group = group, level = 60,
-      online = not r.offline, dead = r.dead and true or false, isMe = r.me and true or false,
-      seenRole = r[4], rank = r.me and 2 or 0,
+      online = not r.offline, dead = r.dead and true or false, isMe = me and true or false,
+      seenRole = r[4], rank = me and 2 or 0,
       have = {}, rw = {}, party = {}, raidCast = {},
     }
   end
@@ -102,15 +109,21 @@ local function Paint(members)
   end
 end
 
-local TAB = { raid = 1, raid40 = 1, raidpal = 2, raidbuffs = 3, raidgroups = 4 }
+local TAB = { raid = 1, raid40 = 1, raidpal = 2, raidbuffs = 3, raidgroups = 4, raidmini = 2 }
+local CLASS_ARG = { paladin = "PALADIN", pala = "PALADIN", priest = "PRIEST", priester = "PRIEST",
+  mage = "MAGE", magier = "MAGE", druid = "DRUID", druide = "DRUID" }
 
 function ns.RaidDemo(scene)
+  local arg
+  scene, arg = (scene or ""):match("^(%S*)%s*(%S*)")
   if scene == "off" then
     if R.demo then
+      local miniWas = R.demo.miniWas
       R.demo = nil
       R.suggestion = nil
       R.Scan()
       if R.IsShown() then R.Refresh() end
+      if miniWas ~= nil and R.Cast then R.Cast.ShowMini(miniWas) end
     end
     return
   end
@@ -120,11 +133,15 @@ function ns.RaidDemo(scene)
     return
   end
   local size = (scene == "raid40") and 40 or 20
-  R.demo = { db = R.NewDB() }
+  local meClass = (scene == "raidmini") and (CLASS_ARG[(arg or ""):lower()] or "PALADIN") or "PALADIN"
+  if meClass ~= "PALADIN" then tab = 3 end
+  local miniWas = R.demo and R.demo.miniWas
+  if miniWas == nil and scene == "raidmini" and R.Cast then miniWas = R.Cast.MiniDB().shown and true or false end
+  R.demo = { db = R.NewDB(), miniWas = miniWas }
   local db = R.demo.db
   db.tab = tab
   R.suggestion = nil
-  local members = Build(size)
+  local members = Build(size, ME_BY_CLASS[meClass])
   R.Rebuild(members)            -- roles first, the paint needs them
   R.AutoBless(); R.AutoAura()
   Paint(members)
@@ -138,5 +155,6 @@ function ns.RaidDemo(scene)
   if tab == 4 then R.Suggest() end
   R.Toggle(tab)
   if tab == 4 and R.UI.pages[4] then R.UI.pages[4].view = "suggest"; R.Refresh() end
-  R.Print(L.DEMO_ON:format(scene))
+  if scene == "raidmini" and R.Cast then R.Cast.ShowMini(true) end
+  R.Print(L.DEMO_ON:format(scene .. (scene == "raidmini" and (" " .. meClass:lower()) or "")))
 end
