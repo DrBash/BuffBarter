@@ -75,6 +75,8 @@ Left click on the minimap icon (or `/barter raid`) opens the raid planner, a rep
 ![Paladin blessings](art/screenshots/7_raid_paladins.png)
 
 ### Mini window
+![Mini window](art/screenshots/10_mini_window.png)
+
 `/barter mini` (or the "Mini" button in the planner) opens a small buff window like PallyPower, for paladins, priests, mages and druids. "Buff all" on top, one row per class or buff with "x/y have it" below. Left click casts the Greater Blessing or raid cast, right click the single buff on the next player. `/barter bindall KEY` puts "Buff all" on a key. Hidden in combat.
 
 ### Calm in crowded places
