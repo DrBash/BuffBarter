@@ -17,4 +17,5 @@ Core.lua
 Raid.lua
 RaidUI.lua
 RaidPages.lua
+RaidCast.lua
 RaidDemo.lua

@@ -63,13 +63,24 @@ If the player you ask also uses BuffBarter, they do not just get a whisper: a sm
 - **answer rate:** how many of your requests were answered
 - breakdowns by class, race and buff with icons, and your most frequent buff partners
 
+### Raid planner
+Left click on the minimap icon (or `/barter raid`) opens the raid planner, a replacement for PallyPower that covers every buff class:
+- **Overview:** every raid buff with "x of y have it", raid wide auras, shouts and totems, and all groups with the effects that only reach their own group.
+- **Paladins:** one blessing per class and one aura per paladin, distributed automatically, with warnings for blessings given twice.
+- **Group buffs:** the raid cast of Arcane Brilliance, the Prayers and Gift of the Wild passes to the next player after a wipe. Group duty for rebuffing single players, totem sets for shamans.
+- **Groups:** suggestions that put players where group bound effects help most.
+- **Buff buttons** at the bottom: "Single" buffs the next player who needs your buff, "Greater" casts a Greater Blessing per class (or your raid cast), "Buff all" does the next step of your whole job. One cast per click.
+
+### Mini window
+`/barter mini` (or the "Mini" button in the planner) opens a small buff window like PallyPower, for paladins, priests, mages and druids. "Buff all" on top, one row per class or buff with "x/y have it" below. Left click casts the Greater Blessing or raid cast, right click the single buff on the next player. `/barter bindall KEY` puts "Buff all" on a key. Hidden in combat.
+
 ### Calm in crowded places
 - In capital cities the icons above players and the request icons are off and the buff list starts folded. Unfold it or switch the icons on for that visit with one click.
 - Optional off switches for dungeons, raids, battlegrounds and arenas.
 
 ## Settings
 
-Type `/barter`, left click the minimap icon or open *Options > AddOns > BuffBarter* to:
+Type `/barter`, Ctrl + click the minimap icon or open *Options > AddOns > BuffBarter* to:
 - switch icons, one-click buffing, the buff list, request icons, debuff removal and the minimap icon on or off
 - choose how camp buffs and PvP flagged players are handled
 - set how far below your level a player may be to still be asked, and how little time a buff may have left before you ask again
@@ -86,6 +97,9 @@ Type `/barter`, left click the minimap icon or open *Options > AddOns > BuffBart
 | `/barter icons` | Icons above players on or off |
 | `/barter minimap` | Minimap icon on or off |
 | `/barter stats` | Statistics window |
+| `/barter raid` | Raid planner |
+| `/barter mini` | Mini buff window |
+| `/barter bindall KEY` | Key that casts "Buff all" (`/barter unbindall` removes it) |
 | `/barter bindnext KEY` | Key that buffs the next player from the list |
 | `/barter bind KEY` | Key that buffs the player under your mouse |
 | `/barter preview` | Show the whisper your target would get |

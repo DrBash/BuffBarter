@@ -138,6 +138,39 @@ L.RK_NATURERES   = "Nature resistance"
 L.RK_SHADOWRES   = "Shadow resistance"
 L.RK_DARKINSP    = "Dark Inspiration"
 
+-- buff buttons and mini window (RaidCast.lua)
+L.R_CAST_SMALL_PAL = "Single"
+L.R_CAST_GREAT_PAL = "Greater"
+L.R_CAST_SMALL     = "Single"
+L.R_CAST_GREAT     = "Raid cast"
+L.R_CAST_ALL       = "Buff all"
+L.R_CAST_TIP_SMALL = "Each click casts your single target buff on the next player who misses it (or whose buff runs out soon). Paladins: the small blessing per player, good for small groups. Group buffers: only your groups if you have group duty."
+L.R_CAST_TIP_GREAT = "Each click casts the big version: Greater Blessing for the next class that misses it, or your raid cast (Prayer, Arcane Brilliance, Gift of the Wild). Without the big spell it falls back to single buffs."
+L.R_CAST_TIP_ALL   = "Each click does the next step of your whole job: your aura, Greater Blessings per class (single blessings where the greater one does not fit), raid cast when it is your turn and 3 or more players miss it, otherwise single buffs."
+L.R_CAST_CLICKS    = "One cast per click or key press, the game allows nothing else. Missing buffs first, then buffs running out, then camp buffs. Players out of range are skipped."
+L.R_CAST_NEXT      = "Next:"
+L.R_CAST_ON        = "on %s"
+L.R_CAST_RAID_TGT  = "whole raid"
+L.R_CAST_SELF      = "yourself"
+L.R_CAST_FAR       = "Nothing to cast in range: %d player(s) still need a buff but are too far away."
+L.R_CAST_NOJOB     = "Nothing to buff for you here (no buff of your class, or no paladin plan)."
+L.R_CAST_DONE      = "Everyone in your job is buffed."
+L.R_CAST_SOON      = "runs out"
+L.R_CAST_AURA_OFF  = "Not active"
+L.R_CAST_ON_SHORT  = "on"
+L.R_CAST_OFF_SHORT = "off"
+L.R_CAST_COMBAT    = "Not possible in combat."
+L.R_CAST_BOUND     = "Key %s now casts \"Buff all\" (also with every window closed)."
+L.R_CAST_UNBOUND   = "Key for \"Buff all\" removed."
+L.R_MINI           = "Mini"
+L.R_MINI_TITLE     = "Mini window"
+L.R_MINI_TIP       = "Small buff window like PallyPower, for every buff class. Stays open without the raid planner. Also /barter mini."
+L.R_MINI_HEAD_TIP  = "Drag to move. Right click locks or unlocks the position."
+L.R_MINI_CLOSE     = "Close the mini window"
+L.R_MINI_ALL_TIP   = "Left click: next step of your whole job. Right click: only single buffs. Key binding: /barter bindall KEY"
+L.R_MINI_ROW_PAL   = "Left click: Greater Blessing for this class. Right click: single blessing on the next player of this class."
+L.R_MINI_ROW_FAM   = "Left click: raid cast. Right click: single buff on the next player (your groups if you have group duty)."
+
 if GetLocale() == "deDE" then
   L.R_TITLE        = "BuffBarter Raid"
   L.R_SUB_RAID     = "Schlachtzug  ·  %d Spieler  ·  %d Gruppen"
@@ -266,6 +299,37 @@ if GetLocale() == "deDE" then
   L.RK_NATURERES   = "Naturwiderstand"
   L.RK_SHADOWRES   = "Schattenwiderstand"
   L.RK_DARKINSP    = "Dunkle Inspiration"
+  L.R_CAST_SMALL_PAL = "Einzeln"
+  L.R_CAST_GREAT_PAL = "Groß"
+  L.R_CAST_SMALL     = "Einzeln"
+  L.R_CAST_GREAT     = "Raidzauber"
+  L.R_CAST_ALL       = "Alle buffen"
+  L.R_CAST_TIP_SMALL = "Jeder Klick wirkt deinen Einzelbuff auf den nächsten Spieler, dem er fehlt (oder bei dem er bald ausläuft). Paladine: kleiner Segen pro Spieler, gut für kleine Gruppen. Gruppenbuffer: nur deine Gruppen, wenn du Gruppen zugeteilt hast."
+  L.R_CAST_TIP_GREAT = "Jeder Klick wirkt die große Version: Großer Segen für die nächste Klasse, der er fehlt, oder deinen Raidzauber (Gebet, Arkane Brillanz, Gabe der Wildnis). Ohne den großen Zauber nimmt er Einzelbuffs."
+  L.R_CAST_TIP_ALL   = "Jeder Klick erledigt den nächsten Schritt deiner ganzen Aufgabe: deine Aura, Große Segen pro Klasse (Einzelsegen, wo der große nicht passt), Raidzauber, wenn du dran bist und 3 oder mehr Spielern der Buff fehlt, sonst Einzelbuffs."
+  L.R_CAST_CLICKS    = "Ein Zauber pro Klick oder Tastendruck, mehr erlaubt das Spiel nicht. Erst fehlende Buffs, dann auslaufende, dann Lagerbuffs. Spieler außer Reichweite werden übersprungen."
+  L.R_CAST_NEXT      = "Als Nächstes:"
+  L.R_CAST_ON        = "auf %s"
+  L.R_CAST_RAID_TGT  = "ganzer Raid"
+  L.R_CAST_SELF      = "dich selbst"
+  L.R_CAST_FAR       = "Nichts in Reichweite: %d Spieler brauchen noch einen Buff, sind aber zu weit weg."
+  L.R_CAST_NOJOB     = "Für dich gibt es hier nichts zu buffen (kein Buff deiner Klasse oder kein Paladin-Plan)."
+  L.R_CAST_DONE      = "Alle aus deiner Aufgabe sind gebufft."
+  L.R_CAST_SOON      = "läuft aus"
+  L.R_CAST_AURA_OFF  = "Nicht aktiv"
+  L.R_CAST_ON_SHORT  = "an"
+  L.R_CAST_OFF_SHORT = "aus"
+  L.R_CAST_COMBAT    = "Im Kampf nicht möglich."
+  L.R_CAST_BOUND     = "Taste %s wirkt jetzt \"Alle buffen\" (auch mit geschlossenen Fenstern)."
+  L.R_CAST_UNBOUND   = "Taste für \"Alle buffen\" entfernt."
+  L.R_MINI           = "Mini"
+  L.R_MINI_TITLE     = "Minifenster"
+  L.R_MINI_TIP       = "Kleines Bufffenster wie bei PallyPower, für alle Buffklassen. Bleibt auch ohne Raid-Planer offen. Auch /barter mini."
+  L.R_MINI_HEAD_TIP  = "Ziehen zum Verschieben. Rechtsklick sperrt oder entsperrt die Position."
+  L.R_MINI_CLOSE     = "Minifenster schließen"
+  L.R_MINI_ALL_TIP   = "Linksklick: nächster Schritt deiner ganzen Aufgabe. Rechtsklick: nur Einzelbuffs. Taste belegen: /barter bindall TASTE"
+  L.R_MINI_ROW_PAL   = "Linksklick: Großer Segen für diese Klasse. Rechtsklick: Einzelsegen auf den nächsten Spieler dieser Klasse."
+  L.R_MINI_ROW_FAM   = "Linksklick: Raidzauber. Rechtsklick: Einzelbuff auf den nächsten Spieler (deine Gruppen, wenn du Gruppen zugeteilt hast)."
 end
 
 -- extra help lines (before "demo off" and at the end of the help)
@@ -274,9 +338,13 @@ if GetLocale() == "deDE" then
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidpal | raidbuffs | raidgroups   einzelne Reiter des Raid-Planers")
   table.insert(L.HELP, 2, "/barter raid       Raid-Planer öffnen (auch Linksklick auf das Minimap-Symbol)")
   table.insert(L.HELP, "/barter raidprobe  prüft alle Raidbuffs im Client und speichert das Ergebnis")
+  table.insert(L.HELP, "/barter mini       Minifenster zum Buffen ein- oder ausblenden")
+  table.insert(L.HELP, "/barter bindall X  Taste X wirkt \"Alle buffen\" (unbindall entfernt sie)")
 else
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raid     raid planner with an invented 20 player raid (raid40: 40 players)")
   table.insert(L.DEMO_HELP, #L.DEMO_HELP, "/barter demo raidpal | raidbuffs | raidgroups   single tabs of the raid planner")
   table.insert(L.HELP, 2, "/barter raid       open the raid planner (also left click on the minimap icon)")
   table.insert(L.HELP, "/barter raidprobe  checks every raid buff in the client and saves the result")
+  table.insert(L.HELP, "/barter mini       show or hide the mini buff window")
+  table.insert(L.HELP, "/barter bindall X  key X casts \"Buff all\" (unbindall removes it)")
 end

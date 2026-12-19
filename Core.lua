@@ -170,6 +170,7 @@ end
 -- Spell data
 ------------------------------------------------------------------------
 local known = {}        -- FAMILY -> { name, icon }
+ns.known = known
 local idToFamily = {}   -- spellID -> FAMILY (all ranks + greater)
 local nameToFamily = {} -- localized name -> FAMILY
 
@@ -2455,6 +2456,12 @@ SlashCmdList.BUFFBARTER = function(msg)
     ns.Demo(a)
   elseif cmd == "raid" then
     if ns.ToggleRaid then ns.ToggleRaid() end
+  elseif cmd == "mini" then
+    if ns.R and ns.R.Cast then ns.R.Cast.ShowMini() end
+  elseif cmd == "bindall" then
+    if ns.R and ns.R.Cast then ns.R.Cast.Bind(a) end
+  elseif cmd == "unbindall" then
+    if ns.R and ns.R.Cast then ns.R.Cast.Bind(nil) end
   elseif cmd == "raidprobe" then
     if ns.R and ns.R.Probe then ns.R.Probe() end
   elseif cmd == "testrequest" then

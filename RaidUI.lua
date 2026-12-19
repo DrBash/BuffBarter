@@ -409,8 +409,17 @@ local function Build()
   F.footLabel = U.Text(foot, "GameFontNormalSmall")
   F.footLabel:SetPoint("LEFT", PAD, 0)
   F.footLabel:SetText(L.R_MY_TASK)
-  F.status = U.Text(foot, "GameFontDisableSmall")
-  F.status:SetPoint("RIGHT", -PAD, 0); F.status:SetJustifyH("RIGHT")
+  F.status = U.Text(bar, "GameFontDisableSmall")
+  F.status:SetPoint("RIGHT", close, "LEFT", -14, 0); F.status:SetJustifyH("RIGHT")
+  -- buff buttons (secure, RaidCast.lua) and the mini window switch
+  F.miniBtn = U.Button(foot, L.R_MINI, 58)
+  F.miniBtn:SetPoint("RIGHT", -PAD, 0)
+  F.miniBtn:SetScript("OnClick", function() if R.Cast then R.Cast.ShowMini() end end)
+  U.Tip(F.miniBtn, function(_, tip)
+    tip:AddLine(L.R_MINI_TITLE)
+    tip:AddLine(L.R_MINI_TIP, 1, 1, 1, true)
+  end)
+  if R.Cast then R.Cast.AttachFooter(F, F.miniBtn) end
   F.taskPool = U.Pool(function()
     local f = CreateFrame("Frame", nil, foot)
     f:SetSize(10, 20)
@@ -472,7 +481,7 @@ local function RefreshFooter()
     f:SetWidth(24 + f.text:GetStringWidth())
     f:ClearAllPoints(); f:SetPoint("LEFT", x, 0)
     x = x + f:GetWidth() + 14
-    if x > W - 260 then f:Hide() end
+    if x > W - (R.Cast and R.Cast.HasJobs() and 420 or 90) then f:Hide() end
   end
   if #tasks == 0 then
     local f = U.Take(p)
@@ -512,6 +521,10 @@ function R.Refresh()
     end
   end
   RefreshFooter()
+  if R.Cast then
+    R.Cast.Update()
+    U.Border(F.miniBtn, R.Cast.MiniShown() and C.accent or C.line)
+  end
 end
 
 ------------------------------------------------------------------------

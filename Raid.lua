@@ -963,11 +963,13 @@ ev:SetScript("OnEvent", function(self, event, a1, a2, a3, a4, a5)
       if R.demo then return end
       local shown = R.IsShown and R.IsShown()
       local inRaid = IsInRaid and IsInRaid()
-      local wait = shown and 1 or 4
-      if (dirty or shown) and (shown or inRaid) and Now() - last >= wait then
+      local mini = R.Cast and R.Cast.MiniShown()
+      local wait = (shown or mini) and 1 or 4
+      if (dirty or shown) and (shown or inRaid or mini) and Now() - last >= wait then
         last = Now(); dirty = false
         R.Scan()
-        if shown and R.Refresh then R.Refresh() end
+        if shown and R.Refresh then R.Refresh()
+        elseif mini and R.Cast then R.Cast.Update() end
       end
     end)
   elseif event == "UNIT_AURA" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then

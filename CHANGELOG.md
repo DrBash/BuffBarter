@@ -1,5 +1,14 @@
 # BuffBarter
 
+## 1.2.0
+
+- The raid planner from the betas below is now a full release, together with buff buttons and a mini window.
+- Buff buttons in the raid planner (bottom right): "Single" casts your single target buff on the next player who needs it, "Greater" casts a Greater Blessing per class (priests, mages and druids: the raid cast), "Buff all" does the next step of your whole job (aura, Greater Blessings, raid cast when it is your turn, single buffs for the rest). One cast per click, the game allows nothing else.
+- New mini window like PallyPower, for every buff class (`/barter mini` or the "Mini" button in the planner): "Buff all" on top, one row per class (paladins) or per buff (priests, mages, druids) with "x/y have it". Left click: Greater Blessing or raid cast, right click: single buff on the next player. Drag the title to move it, right click the title to lock it. Hidden in combat.
+- `/barter bindall KEY` puts "Buff all" on a key that works with every window closed (`/barter unbindall` removes it).
+- Missing buffs come first, then buffs running out, then camp buffs. Players out of range, dead, offline or PvP flagged (when PvP targets are blocked) are skipped. Low level players get a rank they can receive, or a single blessing when no Greater Blessing rank fits.
+- Without a blessing plan, BuffBarter distributes the blessings automatically the first time you use the buttons ("Clear all" turns that off until you distribute again).
+
 ## 1.2.0-beta2
 
 - Buffs are no longer offered to players too low for any rank you know. A rank can be cast on targets from its learn level minus 10, so Blessing of Kings (learned at 20) needs level 10. Below that BuffBarter offers the next blessing that fits, for example Wisdom or Might. This applies to every class.
