@@ -25,7 +25,7 @@ Made for **WoW Forever**, including its new camp buffs.
 - Shows the first buff a player is missing, based on sensible class rules (no Wisdom for warriors, no Might for casters, Kings first for tanks).
 - **Click the icon to buff.** BuffBarter briefly targets the player, casts and switches back to your previous target.
 - **The right rank for every level:** low level players automatically get the highest rank they can receive.
-- **Orange "Camp":** the player only has the weaker camp version. Your buff replaces it.
+- **Orange "Camp":** the player only has the weaker camp version. Your buff is stronger, and the camp buff waits underneath until yours runs out.
 - **Yellow timer:** your own buff runs out soon.
 - **Purple "Swap"** (paladins): a click would replace your current blessing on that player.
 - Faded icons for players out of range, and a generous click area for players on the move.
@@ -70,6 +70,9 @@ Left click on the minimap icon (or `/barter raid`) opens the raid planner, a rep
 - **Group buffs:** the raid cast of Arcane Brilliance, the Prayers and Gift of the Wild passes to the next player after a wipe. Group duty for rebuffing single players, totem sets for shamans.
 - **Groups:** suggestions that put players where group bound effects help most.
 - **Buff buttons** at the bottom: "Single" buffs the next player who needs your buff, "Greater" casts a Greater Blessing per class (or your raid cast), "Buff all" does the next step of your whole job. One cast per click.
+
+![Raid planner overview](art/screenshots/6_raid_overview.png)
+![Paladin blessings](art/screenshots/7_raid_paladins.png)
 
 ### Mini window
 `/barter mini` (or the "Mini" button in the planner) opens a small buff window like PallyPower, for paladins, priests, mages and druids. "Buff all" on top, one row per class or buff with "x/y have it" below. Left click casts the Greater Blessing or raid cast, right click the single buff on the next player. `/barter bindall KEY` puts "Buff all" on a key. Hidden in combat.
