@@ -231,32 +231,151 @@ local function JobMembers(job)
   return out
 end
 
+------------------------------------------------------------------------
+-- Several paladins: only my own blessing counts as my work done. When
+-- another paladin already gives my planned blessing to a class (and I do
+-- not), I give the next free blessing of the class priority instead.
+------------------------------------------------------------------------
+local BLESS = { MIGHT = true, WISDOM = true, KINGS = true }
+
+local function Soon(exp)
+  return type(exp) == "number" and exp > 0 and exp - Now() < SoonSecs()
+end
+
+-- Key of the other paladin who gave this blessing (source readable, not me).
+local function Foreign(h)
+  if h and not h.camp and not h.mine and type(h.src) == "string" then return h.src end
+end
+
+-- Blessing I really give a class job: fam (nil: nothing left for me) and
+-- the key of the other paladin who already gives the planned one.
+function Cast.EffFam(job)
+  if job.kind ~= "class" or R.demo then return job.fam end
+  local members = JobMembers(job)
+  local mineOnAny, other = false, nil
+  for _, m in ipairs(members) do
+    local h = m.have and m.have[job.fam]
+    if h and h.mine then mineOnAny = true end
+    other = other or Foreign(h)
+  end
+  if mineOnAny or not other then return job.fam end
+  local taken = {}
+  for _, m in ipairs(members) do
+    for f in pairs(BLESS) do
+      if Foreign(m.have and m.have[f]) then taken[f] = true end
+    end
+  end
+  for _, f in ipairs(ns.PRIO[job.class] or R.BLESSINGS) do
+    if BLESS[f] and not taken[f] and (KnowsSingle(f) or GreaterSpell(f, 60)) then return f, other end
+  end
+  return nil, other
+end
+
+-- Need of one member for a job; fam is the blessing I give (EffFam).
+local function MemberNeed(job, m, fam)
+  if job.kind ~= "class" or R.demo then return Need(m, job.fam) end
+  if not fam then return nil end
+  if m.unreadable and not (m.have and next(m.have)) then return nil end
+  local my = m.myBless
+  if my and my.fam == fam then return Soon(my.exp) and 2 or nil end
+  local h = m.have and m.have[fam]
+  if Foreign(h) then return nil end  -- another paladin covers this one
+  if not h then return 1 end         -- missing, or my slot holds something else
+  if h.camp then return 3 end
+  return Soon(h.exp) and 2 or nil    -- source hidden by the client: as before
+end
+Cast.MemberNeed = MemberNeed
+
+local function JobFam(job)
+  if job.kind == "class" then return Cast.EffFam(job) end
+  return job.fam
+end
+
 -- Counts for display: done, total, open (reachable and needing),
 -- far (needing but out of range or not reachable).
 function Cast.JobState(job)
   local st = { done = 0, total = 0, open = 0 }
   if job.kind == "aura" then
     st.total = 1
-    st.done = Cast.AuraActive(job.key) and 1 or 0
+    st.done = Cast.AuraInfo(job.key).on and 1 or 0
     st.open = 1 - st.done
     return st
   end
+  local fam = JobFam(job)
   for _, m in ipairs(JobMembers(job)) do
     st.total = st.total + 1
-    local n = Need(m, job.fam)
+    local n = MemberNeed(job, m, fam)
     if n ~= 1 then st.done = st.done + 1 end
     if n and Reachable(m) and not IsPending("S:" .. m.key .. ":" .. job.fam) then st.open = st.open + 1 end
   end
   return st
 end
 
-function Cast.AuraActive(key)
-  local me = R.model.me
-  if not me then return false end
-  local v = (me.party and me.party[key]) or (me.rw and me.rw[key])
-  if IsPending("A:" .. key) then return true end
-  return v and true or false
+-- Paladin aura I run myself: the active stance bar slot (auras are forms),
+-- otherwise my own aura on me with a readable source.
+local auraById
+local function MyAura(me)
+  if not auraById then
+    auraById = {}
+    for _, k in ipairs(R.PAL_AURAS) do
+      local e = R.Entry(k)
+      for _, id in ipairs(e and e.ids or {}) do auraById[id] = k end
+    end
+  end
+  if GetNumShapeshiftForms and GetShapeshiftFormInfo then
+    local n = Call(GetNumShapeshiftForms)
+    if type(n) == "number" then
+      for i = 1, n do
+        local _, active, _, id = Call(GetShapeshiftFormInfo, i)
+        if active and id and auraById[id] then return auraById[id] end
+      end
+    end
+  end
+  for _, k in ipairs(R.PAL_AURAS) do
+    local v = (me.party and me.party[k]) or (me.rw and me.rw[k])
+    if v == me.key then return k end
+  end
 end
+
+-- State of my aura job: want (aura to run, nil if none left), on, mine,
+-- other (key of another paladin who runs the planned aura).
+function Cast.AuraInfo(key)
+  local me = R.model.me
+  local info = { want = key, on = false }
+  if not me then return info end
+  if R.demo then info.on = (me.party and me.party[key]) and true or false return info end
+  local mine = MyAura(me)
+  -- auras of other paladins: party ones in my group, raid wide ones anywhere
+  local taken = {}
+  for _, k in ipairs(R.PAL_AURAS) do
+    local list = R.PARTY[k] and (R.model.groups[me.group or 1] or {}) or R.model.members
+    for _, m in ipairs(list) do
+      local v = (m.party and m.party[k]) or (m.rw and m.rw[k])
+      if type(v) == "string" and v ~= me.key then taken[k] = v break end
+    end
+  end
+  info.mine, info.other = mine, taken[key]
+  if taken[key] then
+    local alt
+    if mine and mine ~= key and not taken[mine] then alt = mine
+    else
+      for _, k in ipairs(R.PAL_AURAS) do
+        if k ~= key and not taken[k] and AuraSpell(k) then alt = k break end
+      end
+    end
+    info.want = alt
+  end
+  local w = info.want
+  if not w then info.on = true return info end  -- every aura I know already runs
+  if IsPending("A:" .. w) then info.on = true
+  elseif mine then info.on = (mine == w)
+  else
+    local v = (me.party and me.party[w]) or (me.rw and me.rw[w])
+    info.on = (v == true or v == me.key) and true or false
+  end
+  return info
+end
+function Cast.AuraActive(key) return Cast.AuraInfo(key).on end
 
 ------------------------------------------------------------------------
 -- Next action. scope: { mode = "SMALL" | "GREAT" | "ALL", job = job or nil }
@@ -268,30 +387,32 @@ local function FamIcon(fam)
   return (k and k.icon) or R.KeyIcon(fam)
 end
 
-local function SingleAction(m, fam)
+local function SingleAction(m, fam, pendFam)
   local spell = SingleSpell(fam, Plain(m.level))
   if not spell and R.demo then spell = R.Label(fam) end
   if not spell then return end
   return { macro = MacroFor(m, spell), icon = FamIcon(fam), label = R.Label(fam), target = m.short or m.key,
-    fam = fam, kind = "single", pend = { "S:" .. m.key .. ":" .. fam }, unit = m.unit, member = m }
+    fam = fam, kind = "single", pend = { "S:" .. m.key .. ":" .. (pendFam or fam) }, unit = m.unit, member = m }
 end
 
 -- Single buff on the neediest reachable member of a job.
 local function NextSingle(job, maxNeed, scopeGroups)
   local far = 0
   local best, bestNeed
+  local fam = JobFam(job)
+  if not fam then return nil, nil, 0 end
   for _, m in ipairs(JobMembers(job)) do
-    local n = Need(m, job.fam)
+    local n = MemberNeed(job, m, fam)
     if n and n <= maxNeed and Reachable(m) and not IsPending("S:" .. m.key .. ":" .. job.fam)
       and (not scopeGroups or scopeGroups[m.group]) then
-      if R.demo or InRange(SingleName(job.fam), m.unit) then
+      if R.demo or InRange(SingleName(fam), m.unit) then
         if not best or n < bestNeed then best, bestNeed = m, n end
       else
         far = far + 1
       end
     end
   end
-  if best then return SingleAction(best, job.fam), bestNeed end
+  if best then return SingleAction(best, fam, job.fam), bestNeed end
   return nil, nil, far
 end
 
@@ -300,11 +421,13 @@ end
 local function NextGreater(job, maxNeed)
   local members = JobMembers(job)
   local best, bestN, bestLvl, far = nil, nil, -1, 0
+  local fam = JobFam(job)
+  if not fam then return nil, nil, 0 end
   for _, m in ipairs(members) do
-    local n = Need(m, job.fam)
+    local n = MemberNeed(job, m, fam)
     if n and n <= maxNeed and Reachable(m) and not IsPending("S:" .. m.key .. ":" .. job.fam) then
       local lvl = Plain(m.level) or 0
-      local spell = GreaterSpell(job.fam, lvl) or (R.demo and R.Label(job.fam))
+      local spell = GreaterSpell(fam, lvl) or (R.demo and R.Label(fam))
       if spell then
         if R.demo or InRange(spell, m.unit) then
           if not best or n < bestN or (n == bestN and lvl > bestLvl) then best, bestN, bestLvl = m, n, lvl end
@@ -315,12 +438,12 @@ local function NextGreater(job, maxNeed)
     end
   end
   if not best then return nil, nil, far end
-  local spell = GreaterSpell(job.fam, bestLvl) or R.Label(job.fam)
+  local spell = GreaterSpell(fam, bestLvl) or R.Label(fam)
   local pend = {}
   for _, m in ipairs(members) do pend[#pend + 1] = "S:" .. m.key .. ":" .. job.fam end
-  return { macro = MacroFor(best, spell), icon = FamIcon(job.fam), label = spell,
+  return { macro = MacroFor(best, spell), icon = FamIcon(fam), label = spell,
     target = (U and U.ClassName(job.class) or job.class) .. " (" .. (best.short or best.key) .. ")",
-    fam = job.fam, kind = "greater", pend = pend, unit = best.unit, member = best }, bestN
+    fam = fam, kind = "greater", pend = pend, unit = best.unit, member = best }, bestN
 end
 
 -- Raid cast of a group buffer (Prayer, Brilliance, Gift): cast on yourself,
@@ -346,11 +469,13 @@ local function NextRaidCast(job, maxNeed, minNeedy)
 end
 
 local function AuraAction(job)
-  if Cast.AuraActive(job.key) then return end
-  local spell = AuraSpell(job.key) or (R.demo and R.Label(job.key))
+  local info = Cast.AuraInfo(job.key)
+  local key = info.want
+  if info.on or not key then return end
+  local spell = AuraSpell(key) or (R.demo and R.Label(key))
   if not spell then return end
-  return { macro = "/cast " .. spell, icon = R.KeyIcon(job.key), label = R.Label(job.key), target = L.R_CAST_SELF,
-    kind = "aura", pend = { "A:" .. job.key } }
+  return { macro = "/cast " .. spell, icon = R.KeyIcon(key), label = R.Label(key), target = L.R_CAST_SELF,
+    kind = "aura", pend = { "A:" .. key } }
 end
 
 -- One job, one mode.
@@ -361,7 +486,9 @@ local function JobAction(job, mode, maxNeed)
   end
   if job.kind == "class" then
     if mode == "SMALL" then return NextSingle(job, maxNeed) end
-    local knowsGreater = GreaterSpell(job.fam, 60) or R.demo
+    local eff = JobFam(job)
+    if not eff then return end
+    local knowsGreater = GreaterSpell(eff, 60) or R.demo
     if mode == "GREAT" then
       if not knowsGreater then return NextSingle(job, maxNeed) end
       return NextGreater(job, maxNeed)
@@ -422,11 +549,11 @@ function Cast.OpenCount(mode, onlyJob)
   local n = 0
   for _, job in ipairs(jobs) do
     if job.kind == "aura" then
-      if mode == "ALL" and not Cast.AuraActive(job.key) then n = n + 1 end
+      if mode == "ALL" and not Cast.AuraInfo(job.key).on then n = n + 1 end
     else
       local st = Cast.JobState(job)
       if st.open > 0 then
-        if job.kind == "class" and mode ~= "SMALL" and (GreaterSpell(job.fam, 60) or R.demo) then n = n + 1
+        if job.kind == "class" and mode ~= "SMALL" and (GreaterSpell(JobFam(job) or job.fam, 60) or R.demo) then n = n + 1
         elseif job.kind == "fam" and mode == "GREAT" and (GreaterSpell(job.fam, 60) or R.demo) then n = n + 1
         else n = n + st.open end
       end
@@ -775,19 +902,34 @@ local function MiniRow(i)
   Tip(r, function(self, tip)
     local job = self.job
     if not job then return end
+    local function Who(key)
+      local m = key and R.model.byKey and R.model.byKey[key]
+      return (m and m.key) or key or "?"
+    end
     if job.kind == "class" then
-      tip:AddLine((U and U.ClassHex(job.class) or "") .. (U and U.ClassName(job.class) or job.class) .. "|r:  " .. R.Label(job.fam))
+      local eff, other = Cast.EffFam(job)
+      tip:AddLine((U and U.ClassHex(job.class) or "") .. (U and U.ClassName(job.class) or job.class) .. "|r:  " .. R.Label(eff or job.fam))
+      if other then
+        tip:AddLine(L.R_CAST_TAKEN:format(R.Label(job.fam), Who(other)), 1, 0.82, 0, true)
+        tip:AddLine(eff and L.R_CAST_INSTEAD:format(R.Label(eff)) or L.R_CAST_NOFREE, 1, 0.82, 0, true)
+      end
     elseif job.kind == "fam" then
       tip:AddLine(R.Label(job.fam))
     else
-      tip:AddLine(R.Label(job.key))
+      local info = Cast.AuraInfo(job.key)
+      tip:AddLine(R.Label(info.want or job.key))
+      if info.other then
+        tip:AddLine(L.R_CAST_TAKEN:format(R.Label(job.key), Who(info.other)), 1, 0.82, 0, true)
+        tip:AddLine(info.want and L.R_CAST_AURA_INSTEAD:format(R.Label(info.want)) or L.R_CAST_NOFREE, 1, 0.82, 0, true)
+      end
     end
     if job.kind ~= "aura" then
       local st = Cast.JobState(job)
       tip:AddLine(L.R_HAVE:format(st.done, st.total), 1, 1, 1)
       local miss = {}
+      local fam = JobFam(job)
       for _, m in ipairs(JobMembers(job)) do
-        local n = Need(m, job.fam)
+        local n = MemberNeed(job, m, fam)
         if n then miss[#miss + 1] = (m.short or m.key) .. (n == 2 and " |cffffd100(" .. L.R_CAST_SOON .. ")|r" or (n == 3 and " |cffff8000(Camp)|r" or "")) end
       end
       if #miss > 0 then tip:AddLine(table.concat(miss, ", "), 0.8, 0.8, 0.8, true) end
@@ -795,7 +937,7 @@ local function MiniRow(i)
       tip:AddLine(" ")
       Cast.ActionTip(tip, "GREAT", job)
     else
-      tip:AddLine(Cast.AuraActive(job.key) and L.R_ACTIVE or L.R_CAST_AURA_OFF, 1, 1, 1)
+      tip:AddLine(Cast.AuraInfo(job.key).on and L.R_ACTIVE or L.R_CAST_AURA_OFF, 1, 1, 1)
     end
   end)
   r:EnableMouse(true)
@@ -822,19 +964,20 @@ function Cast.UpdateMini()
     if job.kind == "class" then
       r.cls:SetTexture(R.CLASS_ICON[job.class]); r.cls:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       if U and U.ClassTex then U.ClassTex(r.cls, job.class) end
-      r.icon:SetTexture(FamIcon(job.fam))
+      r.icon:SetTexture(FamIcon(JobFam(job) or job.fam))
       r.text:SetText((U and U.ClassHex(job.class) or "") .. (U and U.ClassName(job.class) or job.class) .. "|r")
     elseif job.kind == "fam" then
       r.cls:SetTexture(nil)
       r.icon:SetTexture(R.GROUP_FAM[job.fam] and R.GROUP_FAM[job.fam].icon or FamIcon(job.fam))
       r.text:SetText(R.Label(job.fam))
     else
+      local want = Cast.AuraInfo(job.key).want or job.key
       r.cls:SetTexture(nil)
-      r.icon:SetTexture(R.KeyIcon(job.key))
-      r.text:SetText(R.Label(job.key))
+      r.icon:SetTexture(R.KeyIcon(want))
+      r.text:SetText(R.Label(want))
     end
     if job.kind == "aura" then
-      local on = Cast.AuraActive(job.key)
+      local on = Cast.AuraInfo(job.key).on
       r.count:SetText(on and "|cff4dd966" .. L.R_CAST_ON_SHORT .. "|r" or "|cfff24d4d" .. L.R_CAST_OFF_SHORT .. "|r")
       if on then SetEdge(r, 0.3, 0.85, 0.4) else SetEdge(r, 0.95, 0.3, 0.3) end
     else

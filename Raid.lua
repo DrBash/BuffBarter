@@ -239,8 +239,10 @@ local function CampFamilies(unit, index)
   return fams
 end
 
+local BLESSING = { MIGHT = true, WISDOM = true, KINGS = true }
+
 local function ScanMember(m)
-  m.have, m.rw, m.party, m.raidCast, m.unreadable = {}, {}, {}, {}, nil
+  m.have, m.rw, m.party, m.raidCast, m.unreadable, m.myBless = {}, {}, {}, {}, nil, nil
   if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then m.unreadable = true return end
   local seen = 0
   for i = 1, 40 do
@@ -255,9 +257,12 @@ local function ScanMember(m)
       if c then
         local src = Plain(a.sourceUnit)
         local srcKey = src and UnitKey(src)
+        local mine = src and Call(UnitIsUnit, src, "player") and true or nil
         local exp = Plain(a.expirationTime)
         if c.kind == "CORE" then
-          m.have[c.key] = { src = srcKey, exp = exp }
+          m.have[c.key] = { src = srcKey, exp = exp, mine = mine }
+          -- one blessing per paladin and target: remember which one is mine
+          if mine and BLESSING[c.key] then m.myBless = { fam = c.key, exp = exp } end
           if c.raid then m.raidCast[c.key] = { src = srcKey, exp = exp } end
         elseif c.kind == "RW" then
           m.rw[c.key] = srcKey or true
@@ -321,7 +326,7 @@ function R.Scan()
     -- keep the last readable state while values are hidden (combat)
     local o = old[m.key]
     if o and (m.unreadable or combat) and o.have and next(o.have) and not next(m.have) then
-      m.have, m.rw, m.party, m.stale = o.have, o.rw, o.party, true
+      m.have, m.rw, m.party, m.myBless, m.stale = o.have, o.rw, o.party, o.myBless, true
     end
   end
   R.Rebuild(members)

@@ -1,5 +1,11 @@
 # BuffBarter
 
+## 1.2.1
+
+- Two or more paladins: the buff buttons and the mini window now count only your own blessings. A blessing of another paladin no longer shows as your job done (for example after your Blessing of Protection replaced your own blessing).
+- If another paladin already gives your planned blessing to a class, BuffBarter offers the next free blessing of that class instead (Might taken, so Kings). The row shows the new blessing, the tooltip names the other paladin.
+- Same for auras: if another paladin in your group already runs your planned aura, the aura row offers the next free aura you know.
+
 ## 1.2.0
 
 - The raid planner from the betas below is now a full release, together with buff buttons and a mini window.
