@@ -31,10 +31,16 @@ R.CLASS_ICON = {
 }
 
 R.ROLES = { "TANK", "HEALER", "MELEE", "RANGED", "CASTER" }
--- Starting guess per class; observed forms and manual choice win.
+-- Starting guess per class; the role in the group, observed forms and manual choice win.
 R.DEFAULT_ROLE = {
   WARRIOR = "MELEE", ROGUE = "MELEE", HUNTER = "RANGED", MAGE = "CASTER", WARLOCK = "CASTER",
   PRIEST = "HEALER", DRUID = "HEALER", SHAMAN = "HEALER", PALADIN = "HEALER",
+}
+-- Kind of damage dealer per class, for players whose role in the group is
+-- "damage". A form seen on the player wins (Moonkin Form makes a druid a caster).
+R.DAMAGE_ROLE = {
+  WARRIOR = "MELEE", ROGUE = "MELEE", PALADIN = "MELEE", DRUID = "MELEE",
+  HUNTER = "RANGED", MAGE = "CASTER", WARLOCK = "CASTER", PRIEST = "CASTER", SHAMAN = "CASTER",
 }
 -- Auras on a player that reveal the role (English names, localized via ids).
 R.ROLE_HINTS = {

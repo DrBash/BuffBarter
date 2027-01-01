@@ -111,15 +111,18 @@ local function WouldFlag(unit)
   return them and not Call(UnitIsPVP, "player") and true or false
 end
 
--- Global cooldown still running (more than the spell queue window)?
-local function OnGCD()
-  if not (C_Spell and C_Spell.GetSpellCooldown) then return false end
+-- Seconds left of the global cooldown, 0 when ready or unknown.
+local function GCDLeft()
+  if not (C_Spell and C_Spell.GetSpellCooldown) then return 0 end
   local cd = Call(C_Spell.GetSpellCooldown, 61304)
-  if type(cd) ~= "table" then return false end
+  if type(cd) ~= "table" then return 0 end
   local start, dur = Plain(cd.startTime), Plain(cd.duration)
-  if type(start) ~= "number" or type(dur) ~= "number" or start <= 0 then return false end
-  return start + dur - Now() > 0.4
+  if type(start) ~= "number" or type(dur) ~= "number" or start <= 0 then return 0 end
+  return math.max(0, start + dur - Now())
 end
+ns.GCDLeft = GCDLeft
+-- Still running, more than the spell queue window?
+local function OnGCD() return GCDLeft() > 0.4 end
 
 ------------------------------------------------------------------------
 -- Pending casts: a clicked target counts as buffed for a few seconds,
@@ -387,12 +390,23 @@ local function FamIcon(fam)
   return (k and k.icon) or R.KeyIcon(fam)
 end
 
+-- One try each (ns.TryRank in Core.lua): Cast.Next first looks only at
+-- players without a failed try. When nobody is left, tryLimit is raised to
+-- the longest waiting one, so the failed ones come again in turn.
+local tryLimit, trySkipped = 0, nil
+local function MyTurn(m)
+  local rank = ns.TryRank(m.key)
+  if rank <= tryLimit then return true end
+  if not trySkipped or rank < trySkipped then trySkipped = rank end
+  return false
+end
+
 local function SingleAction(m, fam, pendFam)
   local spell = SingleSpell(fam, Plain(m.level))
   if not spell and R.demo then spell = R.Label(fam) end
   if not spell then return end
   return { macro = MacroFor(m, spell), icon = FamIcon(fam), label = R.Label(fam), target = m.short or m.key,
-    fam = fam, kind = "single", pend = { "S:" .. m.key .. ":" .. (pendFam or fam) }, unit = m.unit, member = m }
+    fam = fam, spell = spell, kind = "single", pend = { "S:" .. m.key .. ":" .. (pendFam or fam) }, unit = m.unit, member = m }
 end
 
 -- Single buff on the neediest reachable member of a job.
@@ -406,7 +420,7 @@ local function NextSingle(job, maxNeed, scopeGroups)
     if n and n <= maxNeed and Reachable(m) and not IsPending("S:" .. m.key .. ":" .. job.fam)
       and (not scopeGroups or scopeGroups[m.group]) then
       if R.demo or InRange(SingleName(fam), m.unit) then
-        if not best or n < bestNeed then best, bestNeed = m, n end
+        if MyTurn(m) and (not best or n < bestNeed) then best, bestNeed = m, n end
       else
         far = far + 1
       end
@@ -430,7 +444,9 @@ local function NextGreater(job, maxNeed)
       local spell = GreaterSpell(fam, lvl) or (R.demo and R.Label(fam))
       if spell then
         if R.demo or InRange(spell, m.unit) then
-          if not best or n < bestN or (n == bestN and lvl > bestLvl) then best, bestN, bestLvl = m, n, lvl end
+          if MyTurn(m) and (not best or n < bestN or (n == bestN and lvl > bestLvl)) then
+            best, bestN, bestLvl = m, n, lvl
+          end
         else
           far = far + 1
         end
@@ -443,7 +459,7 @@ local function NextGreater(job, maxNeed)
   for _, m in ipairs(members) do pend[#pend + 1] = "S:" .. m.key .. ":" .. job.fam end
   return { macro = MacroFor(best, spell), icon = FamIcon(fam), label = spell,
     target = (U and U.ClassName(job.class) or job.class) .. " (" .. (best.short or best.key) .. ")",
-    fam = fam, kind = "greater", pend = pend, unit = best.unit, member = best }, bestN
+    fam = fam, spell = spell, kind = "greater", pend = pend, unit = best.unit, member = best }, bestN
 end
 
 -- Raid cast of a group buffer (Prayer, Brilliance, Gift): cast on yourself,
@@ -524,11 +540,7 @@ local function JobAction(job, mode, maxNeed)
   end
 end
 
--- Next action over all my jobs (or one job): missing first, then running
--- out, then camp only.
-function Cast.Next(mode, onlyJob)
-  local jobs = onlyJob and { onlyJob } or Cast.Jobs()
-  if #jobs == 0 then return nil, "none" end
+local function FindNext(jobs, mode)
   local far = 0
   for maxNeed = 1, 3 do
     local f3 = 0
@@ -539,6 +551,23 @@ function Cast.Next(mode, onlyJob)
     end
     far = math.max(far, f3)
   end
+  return nil, far
+end
+
+-- Next action over all my jobs (or one job): missing first, then running
+-- out, then camp only. Players whose last try failed come after everybody
+-- else, the one waiting longest first.
+function Cast.Next(mode, onlyJob)
+  local jobs = onlyJob and { onlyJob } or Cast.Jobs()
+  if #jobs == 0 then return nil, "none" end
+  tryLimit, trySkipped = 0, nil
+  local act, far = FindNext(jobs, mode)
+  if not act and trySkipped then
+    tryLimit = trySkipped
+    act, far = FindNext(jobs, mode)
+    tryLimit = 0
+  end
+  if act then return act end
   if far > 0 then return nil, "range", far end
   return nil, "done"
 end
@@ -603,6 +632,7 @@ local function MakeSecure(name, parent, query)
     local act, why, far = Cast.Next(mode, job)
     if not act then Explain(why, far) return end
     self.act = act
+    act.gcd = GCDLeft()
     self:SetAttribute("macrotext", act.macro)
   end)
   b:SetScript("PostClick", function(self, mouse, down)
@@ -613,6 +643,7 @@ local function MakeSecure(name, parent, query)
     if not act then return end
     for _, k in ipairs(act.pend or {}) do MarkPending(k) end
     lastPending.all = act.pend
+    if act.member then ns.TryStart(act.member.key, act.spell, act.gcd) end
     if ns.Remember and act.unit and act.unit ~= "player" and act.fam then ns.Remember(act.unit, act.fam) end
     if C_Timer then C_Timer.After(0.1, function() Cast.Update() end) end
   end)

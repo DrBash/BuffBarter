@@ -145,6 +145,31 @@ L.REQ_POPUP       = "%s asks you for %s."
 L.REQ_POPUP_BUFF  = "Buff"
 L.REQ_POPUP_NO    = "No thanks"
 L.OPT_ACCEPT_REQ  = "Accept buff requests from other BuffBarter users (window with a buff button)"
+L.OPT_PLAYER_MENU = "Right-click menu of player names (chat, target, group): your buffs for that player"
+L.GIVE_HINT       = "Click a buff to cast it on %s."
+L.GIVE_TARGET_FIRST = "%s is not in view yet. The first click targets, the next one casts."
+L.GIVE_NOT_NEAR   = "%s is not nearby."
+L.GIVE_PVP_WARN   = "PvP flagged. The first click unlocks, the second one buffs and flags you too."
+L.GIVE_PVP_BLOCK  = "PvP flagged. Buffing is blocked in your settings."
+L.GIVE_LOW        = "Level too low for any rank of this buff you know."
+L.GIVE_HAS        = "active"
+L.GIVE_OWN        = "yours"
+L.GIVE_MIN        = "%d min"
+L.GIVE_SEC        = "%d s"
+L.GIVE_OUT_OF_RANGE = "%s is out of range."
+L.GIVE_DEAD       = "%s is dead."
+L.GIVE_LOW_SHORT  = "level too low"
+L.GIVE_MISSED     = "%s: the buff did not land. Not nearby, out of range, or too low for your highest rank."
+L.GIVE_HAS_TIP    = "Already active on this player."
+L.GIVE_TIP_CAST   = "Click: cast on %s"
+L.GIVE_TIP_TARGET = "Click: target %s first"
+L.GIVE_NONE       = "Your class has no buffs to hand out."
+L.GIVE_USAGE      = "Usage: /barter give First Last (without a name: your target)."
+L.GIVE_DEMO_WHISPER = "Hi, could I get a buff please?"
+L.GIVE_DEMO_HINT  = "Demo: right-click the name in the whisper above for the menu entries. Nothing is cast."
+L.MENU_ON         = "Your buffs in the right-click menu of player names: on."
+L.MENU_OFF        = "Your buffs in the right-click menu of player names: off."
+L.MENU_MISSING    = "This client does not offer the menu hook, the entries cannot be added. /barter give NAME still works."
 L.OPT_ONECLICK    = "One click buffs: the icon briefly targets the player, casts and switches back"
 L.OPT_REQUEST     = "Request icons: click a priest, mage, druid or paladin to ask for their buff"
 L.OPT_REQUEST_TEXT = "Request text, when you click a request icon ({name}, {ask}, {me})"
@@ -164,6 +189,7 @@ L.DEMO_HELP = {
   "/barter demo dispel   removable debuff: icon and list row",
   "/barter demo whisper  example whispers in your chat (ask back, request, thanks)",
   "/barter demo request  buff request window",
+  "/barter demo menu     buffs in the right-click menu of a player name, and the buff window",
   "/barter demo city     folded list in a capital city",
   "/barter demo all      everything at once (one screenshot shows it all)",
   "/barter demo off      end the demo",
@@ -176,6 +202,8 @@ L.HELP = {
   "/barter icons      icons above players on/off",
   "/barter preview    show the whisper for your target",
   "/barter testrequest show the buff request window with yourself as sender",
+  "/barter give NAME  buff window for a player by name (without a name: your target)",
+  "/barter menu       your buffs in the right-click menu of player names on/off",
   "/barter demo       example scenes for screenshots (/barter demo for the list)",
   "/barter stats      statistics",
   "/barter lang de|en whisper language for your target",
@@ -331,6 +359,31 @@ if GetLocale() == "deDE" then
   L.REQ_POPUP_BUFF  = "Buffen"
   L.REQ_POPUP_NO    = "Nein danke"
   L.OPT_ACCEPT_REQ  = "Buff-Anfragen anderer BuffBarter-Nutzer annehmen (Fenster mit Buff-Knopf)"
+  L.OPT_PLAYER_MENU = "Rechtsklick-Menü von Spielernamen (Chat, Ziel, Gruppe): deine Buffs für diesen Spieler"
+  L.GIVE_HINT       = "Buff anklicken, um ihn auf %s zu wirken."
+  L.GIVE_TARGET_FIRST = "%s ist noch nicht im Blick. Der erste Klick nimmt ins Ziel, der nächste wirkt."
+  L.GIVE_NOT_NEAR   = "%s ist nicht in der Nähe."
+  L.GIVE_PVP_WARN   = "PvP-geflaggt. Der erste Klick entsperrt, der zweite bufft und flaggt dich mit."
+  L.GIVE_PVP_BLOCK  = "PvP-geflaggt. Buffen ist in deinen Einstellungen gesperrt."
+  L.GIVE_LOW        = "Stufe zu niedrig für jeden Rang dieses Buffs, den du kennst."
+  L.GIVE_HAS        = "aktiv"
+  L.GIVE_OWN        = "von dir"
+  L.GIVE_MIN        = "%d Min."
+  L.GIVE_SEC        = "%d Sek."
+  L.GIVE_OUT_OF_RANGE = "%s ist außer Reichweite."
+  L.GIVE_DEAD       = "%s ist tot."
+  L.GIVE_LOW_SHORT  = "Stufe zu niedrig"
+  L.GIVE_MISSED     = "%s: Der Buff kam nicht an. Nicht in der Nähe, außer Reichweite oder zu niedrig für deinen höchsten Rang."
+  L.GIVE_HAS_TIP    = "Ist auf diesem Spieler schon aktiv."
+  L.GIVE_TIP_CAST   = "Klick: auf %s wirken"
+  L.GIVE_TIP_TARGET = "Klick: erst %s ins Ziel nehmen"
+  L.GIVE_NONE       = "Deine Klasse hat keine Buffs zum Verteilen."
+  L.GIVE_USAGE      = "Aufruf: /barter give Vorname Nachname (ohne Namen: dein Ziel)."
+  L.GIVE_DEMO_WHISPER = "Hi, könnte ich bitte einen Buff bekommen?"
+  L.GIVE_DEMO_HINT  = "Demo: Rechtsklick auf den Namen im Flüstern oben zeigt die Menüeinträge. Es wird nichts gewirkt."
+  L.MENU_ON         = "Deine Buffs im Rechtsklick-Menü von Spielernamen: an."
+  L.MENU_OFF        = "Deine Buffs im Rechtsklick-Menü von Spielernamen: aus."
+  L.MENU_MISSING    = "Dieser Client bietet den Menü-Hook nicht, die Einträge können nicht ergänzt werden. /barter give NAME geht trotzdem."
   L.OPT_ONECLICK    = "Ein Klick bufft: das Symbol wählt den Spieler kurz an, wirkt und wechselt zurück"
   L.OPT_REQUEST     = "Anfrage-Symbole: Priester, Magier, Druiden oder Paladine anklicken und um ihren Buff bitten"
   L.OPT_REQUEST_TEXT = "Text für Anfragen per Klick ({name}, {ask}, {me})"
@@ -350,6 +403,7 @@ if GetLocale() == "deDE" then
     "/barter demo dispel   entfernbarer Debuff: Symbol und Listenzeile",
     "/barter demo whisper  Beispiel-Flüstern im Chat (Rückfrage, Anfrage, Dank)",
     "/barter demo request  Fenster für Buff-Anfragen",
+    "/barter demo menu     Buffs im Rechtsklick-Menü eines Spielernamens, dazu das Buff-Fenster",
     "/barter demo city     eingeklappte Liste in einer Hauptstadt",
     "/barter demo all      alles auf einmal (ein Screenshot zeigt alles)",
     "/barter demo off      Demo beenden",
@@ -362,6 +416,8 @@ if GetLocale() == "deDE" then
     "/barter icons      Symbole über den Köpfen an/aus",
     "/barter preview    Flüsternachricht für dein Ziel anzeigen",
     "/barter testrequest Anfrage-Fenster mit dir als Absender anzeigen",
+    "/barter give NAME  Buff-Fenster für einen Spieler per Name (ohne Namen: dein Ziel)",
+    "/barter menu       deine Buffs im Rechtsklick-Menü von Spielernamen an/aus",
     "/barter demo       Beispielszenen für Screenshots (/barter demo zeigt die Liste)",
     "/barter stats      Statistik",
     "/barter lang de|en Flüstersprache für dein Ziel",

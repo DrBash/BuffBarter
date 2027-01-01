@@ -14,6 +14,7 @@ RaidLocales.lua
 Data.lua
 RaidData.lua
 Core.lua
+Give.lua
 Raid.lua
 RaidUI.lua
 RaidPages.lua

@@ -40,6 +40,7 @@ local DEFAULTS = {
   offInPvP = false,          -- battlegrounds and arenas
   offInCities = true,        -- capital cities are too crowded             -- show diseases, poisons, curses, magic you can remove
   acceptRequests = true,     -- popup when another BuffBarter user asks you for a buff
+  playerMenu = true,         -- your buffs in the right-click menu of player names (Give.lua)
   minimap = true,            -- minimap icon
   minimapAngle = 210,             -- key that buffs the first player of the list           -- only ask players at most this many levels below you           -- icon click targets the player by name, casts, retargets
   pvpMode = "warn",          -- PvP flagged targets: "warn" or "block"           -- {buff} and {ask} as clickable spell links
@@ -378,6 +379,9 @@ local function ReadUnit(unit)
         if ns.BUFFS[fam].blessing then myFam, myLeft = fam, left end
       else
         s.other = true
+        -- time left of somebody else's buff, when the client tells it
+        local e = ns.Plain(exp)
+        if type(e) == "number" and e > 0 then s.otherLeft = e - now end
       end
       return
     end
@@ -391,6 +395,7 @@ local function ReadUnit(unit)
   end)
   return st, myFam, myLeft
 end
+ns.ReadUnit = ReadUnit
 
 -- "A more powerful spell is already active": the target carries something
 -- stronger (usually a camp buff BuffBarter does not know). Remember that
@@ -427,6 +432,80 @@ do
     local ok, role = pcall(UnitGroupRolesAssigned, unit)
     if not ok then return nil end
     return Plain(role)
+  end
+end
+
+-- Everybody gets one try per round. A cast that does not land (out of line
+-- of sight, no answer at all) moves the player to the end of the line, so
+-- the next click goes to somebody else. Used by the buff list, the "next"
+-- key and the raid buttons. Players are known by full name ("First Last").
+do
+  local FORGET = 300   -- a failed try counts for this long
+  local WAIT = 1.2     -- no success after this long: the try failed
+  local tried = {}     -- [name] = { n = running number, t = time }
+  local count = 0
+  -- last click: { key, spell, t, ready, ok, failed, refused }
+  -- ready: end of the global cooldown for a press shortly before it ends.
+  -- The game queues such a cast or refuses it at once; a refusal is no try.
+  local last
+
+  local function Mark(key)
+    count = count + 1
+    tried[key] = { n = count, t = GetTime() }
+  end
+  local function OtherSpell(name)
+    return name and last.spell and name ~= last.spell
+  end
+  local function CheckTimeout()
+    if last and not last.ok and not last.failed and not last.refused and GetTime() - last.t > WAIT then
+      last.failed = true
+      Mark(last.key)
+    end
+  end
+
+  function ns.TryKey(unit)
+    local ok, first, second = pcall(UnitName, unit)
+    if not ok then return end
+    first, second = ns.Plain(first), ns.Plain(second)
+    if type(first) ~= "string" or first == "" then return end
+    return (type(second) == "string" and second ~= "") and (first .. " " .. second) or first
+  end
+  -- 0: not tried yet, otherwise the higher the later the failed try was.
+  function ns.TryRank(key)
+    CheckTimeout()
+    local e = key and tried[key]
+    if not e then return 0 end
+    if GetTime() - e.t > FORGET then tried[key] = nil return 0 end
+    return e.n
+  end
+  -- A click cast this spell on this player. gcd: rest of the global cooldown
+  -- at the click; more than the queue window means nothing was cast.
+  function ns.TryStart(key, spell, gcd)
+    gcd = gcd or 0
+    if not key or gcd > 0.4 then return end
+    if last and not last.ok and not last.failed and not last.refused then
+      -- pressed again while still waiting for an answer: keep the clock
+      if last.key == key and GetTime() - last.t <= WAIT then return end
+      last.failed = true
+      Mark(last.key)
+    end
+    last = { key = key, spell = spell and spell:gsub("%s*%(.-%)$", "") or nil,
+             t = GetTime() + gcd, ready = gcd > 0 and GetTime() + gcd or nil }
+  end
+  -- name: spell of the event, nil when unknown. Returns true when the
+  -- player was moved to the end just now. sure: the game named the target
+  -- as the reason, so it was no refusal because of the cooldown.
+  function ns.TryFailed(name, sure)
+    if not last or last.ok or last.failed or GetTime() - last.t > 2 or OtherSpell(name) then return false end
+    if not sure and last.ready and GetTime() < last.ready then last.refused = true return false end
+    last.failed = true
+    Mark(last.key)
+    return true
+  end
+  function ns.TrySucceeded(name)
+    if not last or GetTime() - last.t > 3 or OtherSpell(name) then return end
+    last.ok = true
+    tried[last.key] = nil
   end
 end
 
@@ -503,6 +582,7 @@ ns.Decide = Decide
 local holder = CreateFrame("Frame", "BuffBarterHolder", UIParent, "SecureHandlerStateTemplate")
 holder:SetAllPoints(UIParent)
 RegisterStateDriver(holder, "visibility", "[combat] hide; show")
+ns.holder = holder
 
 local pool, active = {}, {}   -- active[unitToken] = button
 local pendingRebuild = false
@@ -529,6 +609,7 @@ end
 local function ActionEdge(down)
   return (down and true or false) == (GetCVarBool("ActionButtonUseKeyDown") and true or false)
 end
+ns.ActionEdge, ns.Arm, ns.IsArmed = ActionEdge, Arm, IsArmed
 
 local STATE_COLOR = {
   MISSING  = { 0, 0, 0 },
@@ -647,6 +728,7 @@ local function WouldFlag(unit)
   end)
   return ok and res and true or false
 end
+ns.WouldFlag = WouldFlag
 
 local function PvPTexture(unit)
   if UnitIsPVPFreeForAll(unit) then return "Interface\\TargetingFrame\\UI-PVP-FFA" end
@@ -1103,8 +1185,10 @@ for i = 1, QUEUE_ROWS do
   r:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
   r:SetScript("OnEnter", RowOnEnter)
   r:SetScript("OnLeave", GameTooltip_Hide)
+  r:SetScript("PreClick", function(self) self.gcd = ns.GCDLeft and ns.GCDLeft() end)
   r:HookScript("PostClick", function(self, mouse, down)
     if not ActionEdge(down) or not self.unit then return end
+    if not self.needsArm then ns.TryStart(ns.TryKey(self.unit), self.spell, self.gcd) end
     if self.needsArm then
       Arm(self.unit)
       if ns.UpdateQueue then ns.UpdateQueue() end
@@ -1125,7 +1209,11 @@ nextBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
 nextBtn:SetAlpha(0)
 nextBtn:EnableMouse(false)
 nextBtn:SetAttribute("type", "macro")
-nextBtn:HookScript("PostClick", function(self)
+-- a press during the global cooldown casts nothing and is not a try
+nextBtn:SetScript("PreClick", function(self) self.gcd = ns.GCDLeft and ns.GCDLeft() end)
+nextBtn:HookScript("PostClick", function(self, mouse, down)
+  if not ActionEdge(down) then return end
+  if self.unit then ns.TryStart(ns.TryKey(self.unit), self.spell, self.gcd) end
   if ns.Remember and self.unit and self.unit ~= "player" and self.fam then ns.Remember(self.unit, self.fam) end
 end)
 
@@ -1221,13 +1309,22 @@ local function UpdateQueue()
       end
     end
   end
+  -- one try each: whoever failed goes to the end, longest ago first
+  for _, e in ipairs(list) do e.rank = ns.TryRank(ns.TryKey(e.unit)) end
   table.sort(list, function(x, y)
+    if x.rank ~= y.rank then return x.rank < y.rank end
     if (x.me and 1 or 0) ~= (y.me and 1 or 0) then return x.me and true or false end
     if (x.inRange and 1 or 0) ~= (y.inRange and 1 or 0) then return x.inRange and true or false end
     return (STATE_ORDER[x.state] or 9) < (STATE_ORDER[y.state] or 9)
   end)
 
   local nextSet = false
+  local function SetNext(e, text)
+    nextBtn:SetAttribute("macrotext", text)
+    nextBtn.unit, nextBtn.fam = e.unit, (not e.disp) and e.fam or nil
+    nextBtn.spell = e.disp and e.disp.spell or known[e.fam].name
+    nextSet = true
+  end
   for i = 1, QUEUE_ROWS do
     local r, e = queue.rows[i], list[i]
     local text = e and QueueMacro(e.unit, e.fam, e.disp and e.disp.spell)
@@ -1239,6 +1336,7 @@ local function UpdateQueue()
       r.bg:SetColorTexture(e.pvp and 0.6 or 1, e.pvp and 0.05 or 1, e.pvp and 0.05 or 1,
         e.pvp and 0.25 or ((i % 2 == 0) and 0.05 or 0.02))
       r.unit, r.fam, r.pvpFlag, r.disp = e.unit, e.fam, e.pvp, e.disp
+      r.spell = e.disp and e.disp.spell or known[e.fam].name
       r.icon:SetTexture(e.disp and e.disp.debuffIcon or known[e.fam].icon)
       r.name:SetText((e.me and L.QUEUE_YOU or (UnitName(e.unit) or "?")) .. "  |cff8a8a8a" .. (UnitLevel(e.unit) or "") .. "|r")
       r.name:SetTextColor(ClassRGB(class))
@@ -1258,16 +1356,19 @@ local function UpdateQueue()
       end
       r:SetAlpha(e.inRange and 1 or 0.4)
       r:Show()
-      if not nextSet and e.inRange and not e.pvp then
-        nextBtn:SetAttribute("macrotext", text)
-        nextBtn.unit, nextBtn.fam = e.unit, (not e.disp) and e.fam or nil
-        nextSet = true
-      end
+      if not nextSet and e.inRange and not e.pvp then SetNext(e, text) end
     else
       r:Hide()
       r:SetAttribute("macrotext", nil)
       r.unit, r.fam, r.disp = nil, nil, nil
     end
+  end
+  -- the end of the line can lie below the visible rows
+  for i = QUEUE_ROWS + 1, #list do
+    if nextSet then break end
+    local e = list[i]
+    local text = e.inRange and not e.pvp and QueueMacro(e.unit, e.fam, e.disp and e.disp.spell)
+    if text then SetNext(e, text) end
   end
   if not nextSet then
     nextBtn:SetAttribute("macrotext", nil)
@@ -1521,6 +1622,17 @@ function ns.Remember(unit, fam)
               fam = fam, t = GetTime() }
 end
 
+-- The same for a player known only by name (right-click in chat, not in
+-- view): the buff counts for that player, nothing is whispered afterwards.
+function ns.RememberName(name, fam, class)
+  if type(name) ~= "string" or not fam then return end
+  local first, last = name:match("^(%S+)%s*(.-)$")
+  if not first then return end
+  local realm = (last ~= "") and last or nil
+  pending = { full = realm and (first .. "-" .. realm) or first, short = first, realm = realm, class = class,
+              fam = fam, t = GetTime(), byName = true }
+end
+
 ------------------------------------------------------------------------
 -- Statistics (per character, stored in BuffBarterDB.stats)
 ------------------------------------------------------------------------
@@ -1628,6 +1740,13 @@ function ns.OnCastError(msg)
   if not InCombatLockdown() then RefreshAll(); UpdateQueue() end
 end
 
+-- A cast from the list or the raid buttons did not land: next player first.
+function ns.OnTryFailed(name, sure)
+  if not ns.TryFailed(name, sure) or InCombatLockdown() then return end
+  UpdateQueue()
+  if ns.R and ns.R.Cast and ns.R.Cast.Update then ns.R.Cast.Update() end
+end
+
 local function OnOwnCast(spellID)
   local fam = spellID and (idToFamily[spellID] or nameToFamily[SpellInfo(spellID) or ""])
   if not fam then return end
@@ -1644,7 +1763,7 @@ local function OnOwnCast(spellID)
   end
   if not p then return end
   pcall(RecordGiven, p.full, p.class, fam, p.race, p.raceName)
-  if p.fromBar then return end -- only ask back after buffs given through BuffBarter
+  if p.fromBar or p.byName then return end -- only ask back after buffs given through BuffBarter
   if not db.askBack or not CanWhisper() or not LevelOK(p.level) then return end
   if askedAt[p.full] and GetTime() - askedAt[p.full] < ASK_COOLDOWN then return end
   if p.class == "PALADIN" and HasBlessingFrom(p.unit) then return end
@@ -2274,6 +2393,17 @@ do
   function ns.Demo(scene)
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
     scene = scene or ""
+    if ns.Give then ns.Give.Demo(false) end
+    if scene == "menu" and ns.Give then
+      if ns.RaidDemo then ns.RaidDemo("off") end
+      Clear()
+      ns.demo = nil
+      UpdateQueue()
+      ns.demo = scene
+      ns.Give.Demo(true)
+      Print(L.DEMO_ON:format(scene))
+      return
+    end
     if scene:match("^raid") and ns.RaidDemo then
       ns.RaidDemo(scene)
       return
@@ -2368,6 +2498,8 @@ ev:SetScript("OnEvent", function(self, event, arg1, ...)
     ApplyBinding()
     RemoveOldMacro()
     self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+    self:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player")
+    self:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
     if BuildOptions then BuildOptions() end
     RestoreQueuePosition()
     if ns.UpdateMinimap then ns.UpdateMinimap() end
@@ -2386,7 +2518,12 @@ ev:SetScript("OnEvent", function(self, event, arg1, ...)
   elseif event == "CHAT_MSG_ADDON" then
     OnAddonMessage(arg1, ...)
   elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+    local id = ns.Plain((select(2, ...)))
+    ns.TrySucceeded(id and ns.Plain((SpellInfo(id))))
     OnOwnCast(select(2, ...))
+  elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
+    local id = ns.Plain((select(2, ...)))
+    ns.OnTryFailed(id and ns.Plain((SpellInfo(id))))
   elseif event == "UNIT_AURA" then
     if arg1 == "player" then OnPlayerAura(...) end
     if arg1 and arg1:match("^nameplate%d+$") then Refresh(arg1) end
@@ -2409,6 +2546,8 @@ ev:SetScript("OnEvent", function(self, event, arg1, ...)
     local msg = select(1, ...)
     if db.debug then Print("UI error: " .. tostring(msg)) end
     ns.OnCastError(msg)
+    msg = ns.Plain(msg)
+    if msg and msg == SPELL_FAILED_LINE_OF_SIGHT then ns.OnTryFailed(nil, true) end
   end
 end)
 
@@ -2467,6 +2606,10 @@ SlashCmdList.BUFFBARTER = function(msg)
   elseif cmd == "testrequest" then
     if InCombatLockdown() then Print(L.COMBAT_WAIT) return end
     TestRequest()
+  elseif cmd == "give" or cmd == "buff" then
+    if ns.Give then ns.Give.Slash(strtrim(msg or "")) end
+  elseif cmd == "menu" then
+    if ns.Give then ns.Give.ToggleMenu() end
   elseif cmd == "where" then
     local mapID = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
     Print(("map %s, zone %s, city: %s"):format(tostring(mapID), tostring(GetRealZoneText()), tostring(InCity())))
@@ -3067,6 +3210,7 @@ BuildOptions = function()
   Check(L.OPT_OFF_PVP, "offInPvP", zoneChanged)
   Check(L.OPT_REQUEST, "showRequest", RebuildAll)
   Check(L.OPT_ACCEPT_REQ, "acceptRequests")
+  Check(L.OPT_PLAYER_MENU, "playerMenu")
   do
     local btn = CreateFrame("Button", nil, c, "UIPanelButtonTemplate")
     btn:SetSize(420, 24)

@@ -1,5 +1,29 @@
 # BuffBarter
 
+## 1.2.4
+
+- New: buff a player straight from the right-click menu of their name. Right-click a name in chat (for example somebody who whispered you for a buff), on the target frame or on a group member: under "BuffBarter" the menu lists your buffs with their icons, the one BuffBarter would pick first.
+- One click on a buff casts it, in the right rank for the player's level, and your previous target comes back afterwards.
+- The menu shows what the player already carries and for how long, so you do not overwrite a buff by accident: "(yours, 4 min)", "(active, 12 min)" for a buff from somebody else, "(Camp)" when only the camp buff covers it.
+- Out of range or dead: one grey line under "BuffBarter" says so and there is nothing to click. A buff the player is too low for is greyed out.
+- A player who is not in view (no nameplate, not in your group) is buffed with the same single click: BuffBarter targets by name and casts your highest rank. Nothing is ever cast on your current target instead. If the buff does not land (not nearby, out of range, level too low for that rank), one line in the chat says so.
+- PvP flagged players are marked "(PvP)". A click opens a small window for the second click your PvP setting asks for, or the rows are greyed out when PvP targets are blocked. For a player out of view the flag cannot be read.
+- In combat the menu gets no entries.
+- `/barter give First Last` opens a small buff window by name (without a name: your target). `/barter menu` or the new setting switches the menu entries off.
+- `/barter demo menu` shows the menu entries with an invented player for screenshots.
+
+## 1.2.3
+
+- Group suggestions now use the role each player has in the group (tank, healer or damage, the icon on the raid frames). Before, the planner only guessed from class, forms and stances, so a retribution paladin counted as a healer and a healing druid once seen in Cat Form as melee. The guess remains the fallback for players without a role.
+- Damage dealers are split by class into melee, ranged and caster. Druids count as melee unless seen in Moonkin Form, shamans as casters. A click on the role icon in the Groups tab still overrides everything.
+- A paladin's default aura follows the role as well: Devotion for tanks, Concentration for healers, Retribution for damage dealers.
+- Roles refresh when somebody changes their role, without waiting for the next roster change.
+
+## 1.2.2
+
+- Everyone gets one try: when a buff does not land, for example because the player is out of line of sight, that player moves to the end of the list and the next click goes to somebody else. Once everyone had a turn, the failed players come again, longest waiting first. This applies to the buff list, the "next" key, the buff buttons of the raid planner and the mini window.
+- Pressing the key during the global cooldown does not count as a try.
+
 ## 1.2.1
 
 - Two or more paladins: the buff buttons and the mini window now count only your own blessings. A blessing of another paladin no longer shows as your job done (for example after your Blessing of Protection replaced your own blessing).

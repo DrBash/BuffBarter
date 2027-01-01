@@ -35,6 +35,17 @@ Made for **WoW Forever**, including its new camp buffs.
 - Bind a key with `/barter bindnext KEY` and press it repeatedly to buff everyone in range from top to bottom.
 - Buttons in the list header switch the icons above players and the request icons on or off, or fold the list.
 
+### Buff from the right-click menu
+![Right-click menu](art/screenshots/11_right_click_menu.png)
+
+Somebody whispers you for a buff? Right-click their name in the chat (or on the target frame, in your party or raid). Under "BuffBarter" the menu lists your buffs with their icons.
+- **One click casts,** in the right rank for the player's level, and your previous target comes back afterwards.
+- **See what they already carry:** "(yours, 4 min)", "(active, 12 min)" for a buff from somebody else, "(Camp)" for a camp buff. So you do not overwrite a buff by accident.
+- **Out of range or dead:** one grey line says so and there is nothing to click.
+- Players who are not in view (no nameplate) are buffed with the same click. BuffBarter targets them by name and never buffs your current target by mistake. If the buff does not land, one line in the chat says so.
+- PvP flagged players are marked "(PvP)" and ask for a second click, or are greyed out if you block PvP targets.
+- `/barter give First Last` opens a small buff window by name. `/barter menu` switches the menu entries off.
+
 ### Remove debuffs
 Out of combat, BuffBarter also shows diseases, poisons, curses and magic you can remove, in their type color. One click cleanses the player with your best removal spell.
 
@@ -68,7 +79,7 @@ Left click on the minimap icon (or `/barter raid`) opens the raid planner, a rep
 - **Overview:** every raid buff with "x of y have it", raid wide auras, shouts and totems, and all groups with the effects that only reach their own group.
 - **Paladins:** one blessing per class and one aura per paladin, distributed automatically, with warnings for blessings given twice.
 - **Group buffs:** the raid cast of Arcane Brilliance, the Prayers and Gift of the Wild passes to the next player after a wipe. Group duty for rebuffing single players, totem sets for shamans.
-- **Groups:** suggestions that put players where group bound effects help most.
+- **Groups:** suggestions that put players where group bound effects help most, based on the role each player has in the group (tank, healer, damage).
 - **Buff buttons** at the bottom: "Single" buffs the next player who needs your buff, "Greater" casts a Greater Blessing per class (or your raid cast), "Buff all" does the next step of your whole job. One cast per click.
 
 ![Raid planner overview](art/screenshots/6_raid_overview.png)
@@ -86,7 +97,7 @@ Left click on the minimap icon (or `/barter raid`) opens the raid planner, a rep
 ## Settings
 
 Type `/barter`, Ctrl + click the minimap icon or open *Options > AddOns > BuffBarter* to:
-- switch icons, one-click buffing, the buff list, request icons, debuff removal and the minimap icon on or off
+- switch icons, one-click buffing, the buff list, request icons, debuff removal, the right-click menu entries and the minimap icon on or off
 - choose how camp buffs and PvP flagged players are handled
 - set how far below your level a player may be to still be asked, and how little time a buff may have left before you ask again
 - write your own whisper texts in English and German (placeholders: `{name}`, `{buff}`, `{ask}`, `{me}`)
@@ -105,6 +116,8 @@ Type `/barter`, Ctrl + click the minimap icon or open *Options > AddOns > BuffBa
 | `/barter raid` | Raid planner |
 | `/barter mini` | Mini buff window |
 | `/barter bindall KEY` | Key that casts "Buff all" (`/barter unbindall` removes it) |
+| `/barter give First Last` | Buff window for a player by name (without a name: your target) |
+| `/barter menu` | Your buffs in the right-click menu of player names on or off |
 | `/barter bindnext KEY` | Key that buffs the next player from the list |
 | `/barter bind KEY` | Key that buffs the player under your mouse |
 | `/barter preview` | Show the whisper your target would get |

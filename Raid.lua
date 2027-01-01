@@ -177,6 +177,17 @@ local function ClassOf(unit)
   return c
 end
 
+-- Role a player has in the group (the icon on the raid frames). The client
+-- hides it only for units outside the group, party and raid units are
+-- readable. NONE and hidden values count as "not set".
+local GROUP_ROLE = { TANK = true, HEALER = true, DAMAGER = true }
+local function GroupRole(unit)
+  if not UnitGroupRolesAssigned then return nil end
+  local role = Call(UnitGroupRolesAssigned, unit)
+  if type(role) == "string" and GROUP_ROLE[role] then return role end
+  return nil
+end
+
 local function LiveRoster()
   local list = {}
   local meKey = UnitKey("player")
@@ -187,17 +198,17 @@ local function LiveRoster()
       key = key, short = short, unit = unit, group = group or 1,
       class = ClassOf(unit) or "WARRIOR", level = Call(UnitLevel, unit) or 0,
       rank = rank or 0, online = online ~= false, dead = dead and true or false,
-      isMe = (key == meKey),
+      isMe = (key == meKey), groupRole = GroupRole(unit),
     }
     list[#list + 1] = m
     return m
   end
   if IsInRaid and IsInRaid() then
     for i = 1, (GetNumGroupMembers() or 0) do
-      local name, rank, sub, level, _, class, _, online, dead = Call(GetRaidRosterInfo, i)
+      local name, rank, sub, level, _, class, _, online, dead, raidRole = Call(GetRaidRosterInfo, i)
       if name then
         local m = add("raid" .. i, sub, rank, online, dead)
-        if m then m.raidIndex = i; if class then m.class = class end end
+        if m then m.raidIndex = i; m.raidRole = raidRole; if class then m.class = class end end
       end
     end
   else
@@ -286,12 +297,25 @@ end
 ------------------------------------------------------------------------
 R.model = { members = {}, byKey = {}, groups = {}, used = {}, time = 0 }
 
+-- Order: set by hand, role in the group, form or stance seen, main tank,
+-- class. The group role only knows "damage", so the kind of damage dealer
+-- comes from a form seen on the player, else from the class.
 local function RoleOf(m)
   local db = R.DB()
   if db.roles[m.key] then return db.roles[m.key], "manual" end
-  if m.seenRole then return m.seenRole, "seen" end
-  local s = db.seenRoles[m.key]
-  if s and s.class == m.class then return s.role, "seen" end
+  local seen = m.seenRole
+  if not seen then
+    local s = db.seenRoles[m.key]
+    if s and s.class == m.class then seen = s.role end
+  end
+  local g = m.groupRole
+  if g == "TANK" or g == "HEALER" then return g, "group" end
+  if g == "DAMAGER" then
+    if seen and seen ~= "TANK" and seen ~= "HEALER" then return seen, "group" end
+    return R.DAMAGE_ROLE[m.class] or "MELEE", "group"
+  end
+  if seen then return seen, "seen" end
+  if m.raidRole == "MAINTANK" then return "TANK", "raid" end
   if m.unit and GetPartyAssignment and Call(GetPartyAssignment, "MAINTANK", m.unit) then return "TANK", "raid" end
   return R.DEFAULT_ROLE[m.class] or "MELEE", "class"
 end
@@ -963,6 +987,7 @@ ev:SetScript("OnEvent", function(self, event, a1, a2, a3, a4, a5)
     self:RegisterEvent("PLAYER_ENTERING_WORLD")
     self:RegisterEvent("UNIT_AURA")
     pcall(self.RegisterEvent, self, "ENCOUNTER_END")
+    pcall(self.RegisterEvent, self, "PLAYER_ROLES_ASSIGNED")
     local last = 0
     C_Timer.NewTicker(1, function()
       if R.demo then return end
@@ -977,7 +1002,8 @@ ev:SetScript("OnEvent", function(self, event, a1, a2, a3, a4, a5)
         elseif mini and R.Cast then R.Cast.Update() end
       end
     end)
-  elseif event == "UNIT_AURA" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
+  elseif event == "UNIT_AURA" or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD"
+    or event == "PLAYER_ROLES_ASSIGNED" then
     dirty = true
   elseif event == "PLAYER_REGEN_ENABLED" then
     dirty = true
